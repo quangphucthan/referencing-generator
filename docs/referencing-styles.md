@@ -2,8 +2,8 @@
 
 Research for building a referencing generator. It covers how each style formats in-text citations and reference lists, including the punctuation, capitalisation and "et al." rules a generator has to get exactly right.
 
-- **Compiled:** 2026-11-21.
-- **Method:** three VoltAgent `research-analyst` agents researched the styles in parallel. Their disputed points were then checked against the live RMIT Easy Cite guide, the official CSE Quick Guide and the [CSL style repository](https://github.com/citation-style-language/styles).
+- **Compiled:** 2026-11-21. **Updated:** 2026-11-30, with reports and news stories, newer editions (IEEE, Cite Them Right, OSCOLA, ASA) and answers to most open questions.
+- **Method:** three VoltAgent `research-analyst` agents researched the styles in parallel. Their disputed points were then checked against the live RMIT Easy Cite guide, the official CSE Quick Guide and the [CSL style repository](https://github.com/citation-style-language/styles). In the 2026-11-30 round, four more agents researched, and the main session read RMIT Easy Cite, APA Style, the MLA Style Center, the IEEE Reference Guide and Chicago's free pages in a browser. Cite Them Right Online and the Chicago Manual itself are paywalled, and NCBI (*Citing Medicine*) blocked access that day.
 - **Legend:** ✅ = checked against an official source or a maintained CSL style. ⚠️ = known to be doubtful or disputed; check it before implementing. **Unmarked = from the agents' own knowledge or a secondary guide, not individually checked.** That covers most of APA 7, MLA 9 and the Cite Them Right reference-list formats.
 - **Italics** are shown as `*asterisks*` inside the examples.
 
@@ -30,9 +30,10 @@ Don't hand-code these rules if you can avoid it. The [Citation Style Language](h
 | APA 7 | `apa.csl` | 7th ✅ |
 | MLA 9 | `modern-language-association.csl` | 9th ✅ |
 | Chicago 18 (both systems) | `chicago-notes-bibliography.csl`, `chicago-author-date.csl` | 18th ✅ |
-| IEEE | `ieee.csl` | Reference Guide v11.29.2023 ✅ |
-| Cite Them Right | `harvard-cite-them-right.csl` | **12th ed.** (a 13th ed. exists ⚠️) |
+| IEEE | `ieee.csl` | Reference Guide v11.29.2023 ✅. The current guide is **V 3.28.2025** ✅, so patch it |
+| Cite Them Right | `harvard-cite-them-right.csl` | **12th ed.** The app follows the 13th ed. (2025), so patch it |
 | RMIT Harvard | `rmit-university-harvard.csl` | **out of date**, see below |
+| Vancouver | `nlm-citation-sequence.csl` (there is no `vancouver.csl`) | *Citing Medicine*, 2nd ed. ✅ |
 
 The RMIT CSL file still follows the old RMIT Harvard rules: `(Smith 2020, p. 14)`, with "et al." from 4 authors. The live Easy Cite guide now uses `(Smith 2020:14)`, with "et al." from 3 authors. You would have to patch it.
 
@@ -65,7 +66,7 @@ These sources are fictional. Every style below formats the same six, so the styl
 | MLA 9 | author-page | (Nguyen et al. 220) | 3+ ✅ | 3+ ✅ | Title Case, "double quotes" | `https://doi.org/…` | optional |
 | Chicago 18 notes-bibliography | notes | ¹ footnote | 3+ in notes ✅ | 7+: first 3 + et al. ✅ | Title Case, "double quotes" | `https://doi.org/…` | only if undated |
 | Chicago 18 author-date | author-date | (Nguyen et al. 2021, 220) | 3+ ✅ | 7+: first 3 + et al. ✅ | Title Case, "double quotes" | `https://doi.org/…` | only if undated |
-| Vancouver | numeric | (1), [1] or ¹ | n/a | more than 6: first 6 + et al. (ICMJE); NLM now lists all ⚠️ | sentence case, plain | `doi:10.…` | `[cited 2026 Nov 2]` |
+| Vancouver | numeric | (1), [1] or ¹ | n/a | NLM lists all ✅ (the default); ICMJE: more than 6, first 6 + et al. (a setting) | sentence case, plain | `doi:10.…` | `[cited 2026 Nov 2]` |
 | IEEE | numeric | [1] | n/a | more than 6: first + et al. ✅ | sentence case, "double quotes" | `doi: 10.…` ✅ | `Accessed: Nov. 2, 2026.` ✅ |
 
 ---
@@ -78,15 +79,17 @@ Researched 2026-11-26, mostly from university library guides, because the offici
 
 | Style | What a webpage has instead | Evidence |
 |---|---|---|
-| APA 7 | The fullest date, e.g. `(2023, March 14)`; the site name, left out if it is the author; a retrieval date only for pages designed to change | Search results only ⚠️ |
+| APA 7 | The fullest date, e.g. `(2023, March 14)`; the site name, left out if it is the author; a retrieval date only for pages designed to change | APA's own page for the date and site name ✅; the retrieval date rule from search results ⚠️ |
 | Cite Them Right | `Available at: URL (Accessed: date)`, year only | Not confirmed for webpages ⚠️ |
 | RMIT Harvard | `Title, Site Name website, accessed Day Month Year. URL`, with no `[webpage]` label | Live Easy Cite guide ✅ |
 | MLA 9 | Quoted page title; italic website name as the container; URL without `https://`; access date only if undated or changeable | Library guide |
 | Chicago 18 | Quoted page title; site name in roman; full date; access date only if undated. Notes style often leaves webpages out of the bibliography | Library guides |
 | Vancouver | `[Internet]` after the title, `[cited …]`, `Available from: URL` | Search results only ⚠️ |
-| IEEE | Quoted page title; website title; `Accessed: … [Online]. Available: URL` | Library guide |
+| IEEE | Quoted page title; website title; `Accessed: … [Online]. Available: URL`; no publication date | IEEE's own guide, V 3.28.2025 ✅ |
 
-**A pasted link is not always a webpage.** A journal article with a DOI is cited as a journal article, an e-book as a book, and an organisation's report as a report. A news article is treated as a webpage in APA; other styles weren't checked. So a generator has to classify a link before it formats it: use the DOI's metadata, a book's ISBN metadata, or the page's own metadata, in that order. It should fall back to webpage and let the user change the type ⚠️.
+**A pasted link is not always a webpage.** A journal article with a DOI is cited as a journal article, an e-book as a book, and an organisation's report as a report. So a generator has to classify a link before it formats it: use the DOI's metadata, a book's ISBN metadata, or the page's own metadata, in that order. It should fall back to webpage and let the user change the type ⚠️.
+
+**News stories have their own format in every style here.** None formats a news story as a webpage, so the app always uses the style's newspaper format (owner decision). The one exception is APA: a story from a news website with no daily or weekly newspaper (APA names CNN and HuffPost) uses APA's webpage format ✅. The user handles that case by changing the type to Webpage. Each style's section gives its newspaper format, and the marks show how far each was checked.
 
 ---
 
@@ -134,6 +137,10 @@ Researched 2026-11-26, mostly from university library guides, because the offici
   - Journal names: Title Case, *italic*. The volume number is italic too; the issue number is not.
 - **DOI:** `https://doi.org/…`, with no trailing full stop. No "Retrieved from" (an APA 6 habit) and no database names.
 - **Place of publication:** omitted.
+- **No date:** `(n.d.)` in the date position, and (Author, n.d.) in text ✅ (APA "Missing reference information", Manual 9.4). With no author, the title moves to the author position ✅.
+- **Reports** ✅ (APA's report examples, Manual 10.4): author (a person, or the specific agency), year, *italic title*, then the report number in brackets, not italic, if there is one, then the publisher and the URL. Parent agencies not already in the author's name go in the publisher position.
+- **News stories** ✅ (APA's newspaper examples, Manual 10.1): `Author. (Year, Month Day). Title. *Newspaper*, page. URL`. Online: the URL, with no page if there is none. Print: the page or pages, with no "p." or "pp.". From a research database: no database details, so the entry ends with the newspaper name or its page. A news website with no daily or weekly newspaper uses the webpage format, with the title in italics.
+- **Conference papers** ✅ (APA's conference proceedings examples, Manual 10.5): a paper in a journal uses the journal article format. A paper in proceedings published as a book uses the edited book chapter format, with editors, pages and publisher.
 
 ### Examples
 | | Reference list entry | In-text |
@@ -143,10 +150,10 @@ Researched 2026-11-26, mostly from university library guides, because the offici
 | S3 | Lee, D. K. (2020). Plagiarism and academic integrity. In M. Garcia & W. Chen (Eds.), *Handbook of research ethics* (pp. 45–67). Routledge. | (Lee, 2020) |
 | S4 | Australian Government Department of Education. (2023, March 14). *Higher education statistics*. https://www.example.gov.au/higher-education-statistics | (Australian Government Department of Education, 2023) |
 | S5 | Kowalski, A., Ortiz, B., Martin, C., Ito, D., Rossi, E., Haddad, F., Okafor, G., & Lambert, H. (2022). Open peer review at scale. *Research Integrity, 9*(1), Article e1042. https://doi.org/10.1234/ri.2022.e1042 | (Kowalski et al., 2022) |
-| S6 | Alvarez, S., & Tanaka, K. (2023). Automated reference extraction from PDFs. In *Proceedings of the International Conference on Digital Libraries (ICDL 2023)* (pp. 112–119). https://doi.org/10.1234/icdl.2023.112 | (Alvarez & Tanaka, 2023) |
+| S6 | Alvarez, S., & Tanaka, K. (2023). Automated reference extraction from PDFs. In E. Editor & F. Editor (Eds.), *Proceedings of the International Conference on Digital Libraries (ICDL 2023)* (pp. 112–119). Publisher. https://doi.org/10.1234/icdl.2023.112 | (Alvarez & Tanaka, 2023) |
 
-- **S4:** the site name is omitted because it is the same as the author. Use `Retrieved November 2, 2026, from URL` only for pages designed to change, such as a live dataset.
-- **S6:** publisher omitted because it is not in the metadata.
+- **S4:** the site name is omitted because it is the same as the author ✅ (APA's webpage examples: an organisation's page goes from the title straight to the URL). Use `Retrieved November 2, 2026, from URL` only for pages designed to change, such as a live dataset.
+- **S6:** a paper in published proceedings, so the edited chapter layout applies ✅. S6's details give no editors or publisher, so both are gaps; "E. Editor" and "Publisher" only show where they go. The user can mark the editors Not applicable, which drops the "In … (Eds.)," part.
 
 ### Gotchas
 - Using `&` in narrative citations, or "and" in parenthetical citations and the reference list.
@@ -166,7 +173,7 @@ Researched 2026-11-26, mostly from university library guides, because the offici
 "Harvard" has no governing body; each institution publishes its own variant. Model each variant as its own named style, not as one "Harvard". *Cite Them Right* (Pears & Shields, Bloomsbury) is the usual UK baseline.
 
 ### Overview
-- **Edition:** the CSL file targets the 12th ed. Sussex's guide is based on a **13th ed.** ⚠️ Check the current edition at <https://www.citethemrightonline.com>.
+- **Edition:** the **13th ed. (2025)** is current, and the app follows it (owner decision, 2026-11-30). This rests on secondary guides (Sussex, the Open University, Wolverhampton), because Cite Them Right Online is paywalled, so the 13th-edition rules below are unmarked. The CSL file targets the 12th ed., so it differs on the place of publication and article numbers and needs patching.
 - **System:** author-date.
 
 ### In-text citations
@@ -190,14 +197,17 @@ From the UWE CTR guide, as read by an agent. The 4+ threshold and "no date" also
 - **Authors:**
   - Name format is `Surname, A.B.`, with full stops and no space between initials.
   - Separate with `, ` and put `and` before the last author, with no serial comma.
-- **Author limit:** the CSL style uses "et al." for 4+ authors in the reference list too. Newcastle's CTR guide says list all authors (using et al. only for 10+), and the Open University allows either. ⚠️ Make this a setting.
+- **Author limit:** the CSL style uses "et al." for 4+ authors in the reference list too. Newcastle's CTR guide says list all authors (using et al. only for 10+). The Open University allows either. Sussex (13th ed.) uses et al. from 4 authors unless the school requires all. UWE lists all unless there are more than 9. ⚠️ No authority was readable, so this is a setting, defaulting to 4+.
 - **Titles:**
   - Articles and chapters: sentence case, in 'single quotes'.
   - Books and webpages: sentence case, *italic*.
   - Journal names: Title Case, *italic*.
 - **Editors:** `(ed.)` for one, `(eds)` for two or more ✅.
 - **Edition:** `2nd edn`.
-- **Books:** include the place: `Oxford: Oxford University Press`.
+- **Books:** the publisher only, `Oxford University Press`. The 13th ed. dropped the place of publication for most source types; the 12th wrote `Oxford: Oxford University Press`.
+- **Journal article numbers:** `article` plus the number, for example `11, article 1157` (13th ed.; the 12th wrote `article number`). With an issue number, the form isn't shown by either guide ⚠️.
+- **Reports:** `Author (Year) *Title*. Report number. Publisher.` Online adds `Available at: DOI or URL (Accessed: date).` The report number goes straight after the title.
+- **News stories:** `Author (Year) 'Title', *Newspaper*, (Edition) Day Month, page.` The edition is given only if needed. Online adds `Available at: URL (Accessed: date)`, and whether it keeps the page isn't stated. With no author, the newspaper's name takes the author's place.
 - **DOI:** `Available at: https://doi.org/…`, with no access date ✅. Older editions used `doi:`.
 - **Web sources:** `Available at: URL (Accessed: 2 November 2026).` Give the year only in the date.
 - **Punctuation:** every entry ends with a full stop ✅.
@@ -206,14 +216,15 @@ From the UWE CTR guide, as read by an agent. The 4+ threshold and "no date" also
 | | Reference list entry | In-text |
 |---|---|---|
 | S1 | Nguyen, T.L., Smith, J.A. and Patel, R. (2021) 'Machine learning approaches to citation analysis', *Journal of Information Science*, 47(3), pp. 215–230. Available at: https://doi.org/10.1234/jis.2021.0473. | (Nguyen, Smith and Patel, 2021) |
-| S2 | Brown, M.E. (2019) *Academic writing in the digital age*. 2nd edn. Oxford: Oxford University Press. | (Brown, 2019) |
-| S3 | Lee, D.K. (2020) 'Plagiarism and academic integrity', in Garcia, M. and Chen, W. (eds) *Handbook of research ethics*. London: Routledge, pp. 45–67. | (Lee, 2020) |
+| S2 | Brown, M.E. (2019) *Academic writing in the digital age*. 2nd edn. Oxford University Press. | (Brown, 2019) |
+| S3 | Lee, D.K. (2020) 'Plagiarism and academic integrity', in Garcia, M. and Chen, W. (eds) *Handbook of research ethics*. Routledge, pp. 45–67. | (Lee, 2020) |
 | S4 | Australian Government Department of Education (2023) *Higher education statistics*. Available at: https://www.example.gov.au/higher-education-statistics (Accessed: 2 November 2026). | (Australian Government Department of Education, 2023) |
-| S5 | Kowalski, A. *et al.* (2022) 'Open peer review at scale', *Research Integrity*, 9(1), article number e1042. Available at: https://doi.org/10.1234/ri.2022.e1042. | (Kowalski *et al.*, 2022) |
+| S5 | Kowalski, A. *et al.* (2022) 'Open peer review at scale', *Research Integrity*, 9(1), article e1042. Available at: https://doi.org/10.1234/ri.2022.e1042. | (Kowalski *et al.*, 2022) |
 | S6 | Alvarez, S. and Tanaka, K. (2023) 'Automated reference extraction from PDFs', in *Proceedings of the International Conference on Digital Libraries (ICDL 2023)*. Lisbon, Portugal, pp. 112–119. Available at: https://doi.org/10.1234/icdl.2023.112. | (Alvarez and Tanaka, 2023) |
 
-- **S5:** if listing all authors, the entry starts `Kowalski, A., Ortiz, B., … Okafor, G. and Lambert, H.` "article number" follows Sussex's guide, the only source found ⚠️.
-- **S6:** the conference-paper layout comes from secondary guides ⚠️.
+- **S2, S3:** no place of publication (13th ed.).
+- **S5:** if listing all authors, the entry starts `Kowalski, A., Ortiz, B., … Okafor, G. and Lambert, H.` "article" plus the number follows the 13th ed. (Sussex and the Open University). Neither guide shows it with an issue number ⚠️.
+- **S6:** the conference-paper layout comes from secondary guides ⚠️. Whether the 13th ed. keeps the conference place wasn't checked.
 
 ### Gotchas
 - Using `&`.
@@ -262,10 +273,17 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
   - Use `and` before the last author, with no comma before it ✅.
   - **List all authors** ✅.
 - **Year:** in parentheses after the authors ✅.
-- **Titles:** articles and chapters in 'single quotes'; journal and book titles in *italic* ✅. The guide's examples use sentence case, but it states that rule only for some source types.
+- **Titles:** articles and chapters in 'single quotes'; journal and book titles in *italic* ✅. The guide states sentence case only for podcast series, radio programs, and artwork and image titles. It has no general rule ✅ (read 2026-11-30), though most of its other examples are in sentence case. The app keeps titles as the user typed them.
 - **Quote marks:** the guide mostly uses straight quotes, with at least one example in curly quotes.
 - **Journals:** `volume(issue):pages` (e.g. `32(11):590-620`, with a hyphen). An article number is written `518:Article 145905` ✅.
 - **DOI:** `doi:10.…` at the end ✅.
+- **Journal article with no DOI** ✅: from a website, `…, 13(2):516, Site Name website, accessed 26 November 2021. URL`; from a library database, `…, accessed Day Month Year, Database Name database.`; in print, end after the pages. The patched style renders the guide's own e-journal example exactly.
+- **Reports** ✅: author (a person, an organisation or a government department), (year), *title*, then `report number N` if the report states one. There is no print version.
+  - Organisation report from a website: `…, Site Name website, accessed Day Month Year. URL`.
+  - Government report: `…, Name of Agency, Name of Government, accessed Day Month Year. URL`, with no word "website".
+  - From a library database (company, industry or market reports): `…, accessed Day Month Year, Database Name database.`
+  - An organisation with a well-known short form starts `Short form (Full name)`, for example `ABS (Australian Bureau of Statistics)`. ABS reports use `catalogue number` instead of `report number`, and the guide's ABS rule and its example disagree on the ending ⚠️.
+- **News stories** ✅: `Author (Day Month Year) 'Title', *Newspaper*`. Print ends there with a full stop and has no page. From a database it adds `, accessed Day Month Year, Database Name database.`; from a webpage, `, accessed Day Month Year. URL`. With no author, the newspaper name (not italic) takes the author's place, then appears again in italics after the title.
 - **Webpages:** `*Title*, Site Name website, accessed 9 December 2021. URL`, with no full stop after the URL and no `[webpage]` label ✅. If the organisation is both author and site, the site name is shortened ✅.
 - **Editors:** `(ed)`/`(eds)`, with no full stop ✅.
 - **Edition:** `6th edn` ✅.
@@ -279,11 +297,12 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
 | S1 | Nguyen TL, Smith JA and Patel R (2021) 'Machine learning approaches to citation analysis', *Journal of Information Science*, 47(3):215-230, doi:10.1234/jis.2021.0473. | (Nguyen et al. 2021), quote (Nguyen et al. 2021:220) |
 | S2 | Brown ME (2019) *Academic writing in the digital age*, 2nd edn, Oxford University Press, Oxford. | (Brown 2019) |
 | S3 | Lee DK (2020) 'Plagiarism and academic integrity', in Garcia M and Chen W (eds) *Handbook of research ethics*, Routledge, London. | (Lee 2020) |
-| S4 | Australian Government Department of Education (2023) *Higher education statistics*, Department of Education website, accessed 2 November 2026. https://www.example.gov.au/higher-education-statistics | (Australian Government Department of Education 2023) |
+| S4 | Australian Government Department of Education (2023) *Higher education statistics*, Site Name website, accessed 2 November 2026. https://www.example.gov.au/higher-education-statistics | (Australian Government Department of Education 2023) |
 | S5 | Kowalski A, Ortiz B, Martin C, Ito D, Rossi E, Haddad F, Okafor G and Lambert H (2022) 'Open peer review at scale', *Research Integrity*, 9(1):Article e1042, doi:10.1234/ri.2022.e1042. | (Kowalski et al. 2022) |
 | S6 | Alvarez S and Tanaka K (Day Month 2023) 'Automated reference extraction from PDFs' [conference presentation], *International Conference on Digital Libraries (ICDL 2023)*, Lisbon, accessed Day Month Year. URL ⚠️ | (Alvarez and Tanaka 2023) |
 
-- **S6:** follows the online conference paper rule. The sample has no conference day and month, access date or URL, so those stay as placeholders. The guide doesn't say what to do with a conference paper's DOI ⚠️.
+- **S4:** S4's details name no website, and the guide has no wording for a missing site name ✅, so the site name is a gap (owner decision) and "Site Name" only shows where it goes. Don't derive it from the author. If the user types the organisation's own site, the guide shortens the name, for example `Department of Education website`.
+- **S6:** follows the online conference paper rule. The sample has no conference day and month, access date or URL, so those stay as placeholders. None of the guide's four conference rules mentions a DOI ✅, so no DOI is printed. A printed proceedings paper follows the chapter rule, which does print one.
 
 ### RMIT Harvard vs Cite Them Right
 
@@ -295,7 +314,7 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
 | No date | (no date) | (n.d.) |
 | Reference authors | Brown, M.E. | Brown ME |
 | Journal details | 47(3), pp. 215–230 | 47(3):215-230 |
-| Publisher | Oxford: Oxford University Press | Oxford University Press, Oxford |
+| Publisher | Oxford University Press (13th ed.: no place) | Oxford University Press, Oxford |
 | Editors | (ed.)/(eds) | (ed)/(eds) |
 | Edition | 2nd edn. | 2nd edn |
 | DOI | Available at: https://doi.org/… | doi:… |
@@ -371,7 +390,9 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
 - **Pages:** `pp. 215–30`. Above 99, drop the repeated digits.
 - **Publishers:** "University Press" becomes `UP`.
 - **Place:** omitted.
-- **Organisation as both author and publisher:** start with the title and list the organisation as publisher only ⚠️.
+- **Organisation as both author and publisher:** start with the title and list the organisation as publisher only. If the website has basically the same name too, leave out both author and publisher, and keep the site name as the italic container ✅ (MLA Style Center posts; they were written for the 8th ed. and weren't rechecked against the 9th). The app applies this when the author and publisher are typed the same (owner decision).
+- **Reports:** an organisation that wrote and published the report is the publisher, and the entry starts with the title. If one organisation wrote it and another published it, the first is the author and the second the publisher. Individual authors go in the author slot, with the organisation as publisher (MLA Style Center, 8th-ed. post).
+- **News stories:** `Author. "Title." *Newspaper*, Day Mon. Year, URL.` Print gives the page, `p. 5`, and the section goes in the location as `Arts and Leisure sec.` ✅ (MLA Style Center). An edition named on the masthead goes in as the version. The access date is optional.
 
 ### Examples
 | | Works Cited entry | In-text |
@@ -379,12 +400,12 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
 | S1 | Nguyen, Thi Lan, et al. "Machine Learning Approaches to Citation Analysis." *Journal of Information Science*, vol. 47, no. 3, 2021, pp. 215–30, https://doi.org/10.1234/jis.2021.0473. | (Nguyen et al. 220) |
 | S2 | Brown, Margaret E. *Academic Writing in the Digital Age*. 2nd ed., Oxford UP, 2019. | (Brown 34) |
 | S3 | Lee, David K. "Plagiarism and Academic Integrity." *Handbook of Research Ethics*, edited by Maria Garcia and Wei Chen, Routledge, 2020, pp. 45–67. | (Lee 50) |
-| S4 | "Higher Education Statistics." Australian Government Department of Education, 14 Mar. 2023, www.example.gov.au/higher-education-statistics. Accessed 2 Nov. 2026. | ("Higher Education Statistics") |
+| S4 | "Higher Education Statistics." *Site Name*, Australian Government Department of Education, 14 Mar. 2023, www.example.gov.au/higher-education-statistics. Accessed 2 Nov. 2026. | ("Higher Education Statistics") |
 | S5 | Kowalski, Anna, et al. "Open Peer Review at Scale." *Research Integrity*, vol. 9, no. 1, 2022, e1042, https://doi.org/10.1234/ri.2022.e1042. | (Kowalski et al.) |
 | S6 | Alvarez, Sofia, and Kenji Tanaka. "Automated Reference Extraction from PDFs." *Proceedings of the International Conference on Digital Libraries (ICDL 2023)*, 2023, pp. 112–19, https://doi.org/10.1234/icdl.2023.112. | (Alvarez and Tanaka 115) |
 
-- **S1, S5, S6:** a comma or a full stop before the DOI is unconfirmed ⚠️. A comma treats the DOI as the first container's location.
-- **S4:** follows the author-is-publisher rule, which was not checked against MLA ⚠️.
+- **S1, S5, S6:** a comma before the DOI ✅ (MLA Style Center, citing the 9th-ed. Handbook). The DOI is the single container's location. A full stop comes only before a second container, such as a database.
+- **S4:** the organisation is the author and publisher, so the entry starts with the title and the organisation moves to the publisher position. The site name is the italic container. S4's details name no website, so the site name is a gap (owner decision), and "Site Name" only shows where it goes. If the user types the organisation's name as the site, the publisher drops out too, leaving `*Australian Government Department of Education*, 14 Mar. 2023, …` ✅.
 - **S5:** the presentation of article numbers is ⚠️.
 
 ### Gotchas
@@ -426,11 +447,13 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
 - **Et al. punctuation:** no comma before it in notes (`Nguyen et al.`), a comma in the bibliography (`…, et al.`).
 - **Titles:** Title Case. The 18th edition capitalises prepositions of 5+ letters. Italics for standalone works; "double quotes" for parts.
 - **DOI:** `https://doi.org/…`, preferred over a URL.
-- **Access date:** only when no publication or revision date exists ⚠️. Some guides recommend one for websites.
+- **Access date:** only when no publication or revision date can be found (CMOS 14.104, as five library guides quote it; the manual text is paywalled and wasn't read). Some institutions want one for every website; that is a local rule, not Chicago's.
 - **Place of publication:** now optional.
 - **Chapter page range:** now optional in the bibliography. Journal articles still need one.
 - **Journal month/season:** may be omitted.
 - **Notes vs bibliography:** notes use commas and parentheses; the bibliography uses full stops. Don't reuse one string for both.
+- **News stories:** a format of their own (CMOS 14.89–14.98 ✅, from the manual's contents page), not the webpage format. Note: `Author, "Title," *Newspaper*, Month Day, Year, URL.` The bibliography entry uses the same order with full stops. The page can go in a note but is usually left out of the bibliography. The section and city are given if needed. News is often cited in a note or the text only (14.96). The app always makes the bibliography entry, with a Style notes line saying so (owner decision). An unsigned article puts the newspaper's name in the author's place (14.97). The details come from library guides.
+- **Reports:** `Organisation or Author. *Title*. Report number. Publisher, Year. URL.` The place is used only if given (CMOS 14.117 per library guides). Whether the publisher is required isn't settled ⚠️.
 
 ### Examples
 N = full note, SN = short note, B = bibliography entry.
@@ -456,7 +479,7 @@ N = full note, SN = short note, B = bibliography entry.
   - N: 9. Anna Kowalski et al., "Open Peer Review at Scale," *Research Integrity* 9, no. 1 (2022): e1042, https://doi.org/10.1234/ri.2022.e1042.
   - SN: Kowalski et al., "Open Peer Review."
   - B: Kowalski, Anna, Ben Ortiz, Chloe Martin, et al. "Open Peer Review at Scale." *Research Integrity* 9, no. 1 (2022): e1042. https://doi.org/10.1234/ri.2022.e1042.
-- **S6** ⚠️ (built on the chapter-in-proceedings pattern)
+- **S6** ⚠️ (chapter-in-proceedings pattern: a paper in published proceedings is cited like a book chapter, CMOS 14.115 per library guides. No guide shows a paper with no editor or publisher, as S6 has.)
   - N: 11. Sofia Alvarez and Kenji Tanaka, "Automated Reference Extraction from PDFs," in *Proceedings of the International Conference on Digital Libraries (ICDL 2023)* (2023), 115, https://doi.org/10.1234/icdl.2023.112.
   - SN: Alvarez and Tanaka, "Automated Reference Extraction," 117.
   - B: Alvarez, Sofia, and Kenji Tanaka. "Automated Reference Extraction from PDFs." In *Proceedings of the International Conference on Digital Libraries (ICDL 2023)*, 112–19. 2023. https://doi.org/10.1234/icdl.2023.112.
@@ -470,9 +493,9 @@ Many generators still implement the 17th edition. The first four rows below are 
 | Authors in notes and author-date in-text | up to 3; 4+: first + et al. | up to 2; 3+: first + et al. |
 | Repeated author | 3-em dash | repeat the name |
 | Ibid. | discouraged but allowed | shortened notes preferred |
-| Place of publication | required | optional |
+| Place of publication | required | no longer required for books ✅ (14.30) |
 | Capitalisation | "headline style" | "title case"; prepositions of 5+ letters capitalised |
-| Chapter page range in the bibliography | required | optional |
+| Chapter page range in the bibliography | required | no longer required ✅ (14.8; journal articles still need one) |
 | Self-published | "self-published" | "pub. by author" |
 
 ---
@@ -489,6 +512,7 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
   - Heading "References".
   - The year comes straight after the author: `Author. Year. "Title."`
   - Journal issues are written `47 (3): 215–30`.
+  - News stories: `Author. Year. "Title." *Newspaper*, Month Day.` An entry that gives a month and day doesn't repeat the year ✅ (14.89, Chicago's "What's New" page). News is often left out of the list, as in notes-bibliography.
 - **Examples:**
   - S1: Nguyen, Thi Lan, John A. Smith, and Ravi Patel. 2021. "Machine Learning Approaches to Citation Analysis." *Journal of Information Science* 47 (3): 215–30. https://doi.org/10.1234/jis.2021.0473.
   - S2: Brown, Margaret E. 2019. *Academic Writing in the Digital Age*. 2nd ed. Oxford University Press.
@@ -506,8 +530,8 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
 ## Turabian
 
 - **Name:** *A Manual for Writers of Research Papers, Theses, and Dissertations*, University of Chicago Press. Chicago for students: the same two systems, plus guidance on formatting papers.
-- **Editions:** the 9th ed. (2018) follows Chicago 17. A **10th edition** is listed by the University of Chicago Press (ISBN 978-0-226-84519-7 at one bookseller). Its publication date and which Chicago edition it follows are unconfirmed ⚠️.
-- **For a generator:** treat "Turabian 9" as Chicago 17 rules. "Turabian 10" probably follows Chicago 18, but confirm that first ⚠️.
+- **Editions:** the 9th ed. (2018) follows Chicago 17. A **10th edition** is announced by the University of Chicago Press. Its description says it reflects the current editions of *The Craft of Research* and the *Chicago Manual* without naming a number (Chicago 18 has been current since September 2024). Listings give release dates from October to December 2026 and two different ISBNs, so it may not be out yet ⚠️.
+- **For a generator:** treat "Turabian 9" as Chicago 17 rules. Add no "Turabian 10" until it is published and its Chicago edition is confirmed (owner decision).
 
 ---
 
@@ -535,7 +559,7 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
 - **Authors:**
   - Name format is `Surname AB`, with no full stops in initials.
   - Separate with commas, with no "and".
-- **Author limit:** for more than 6, ICMJE lists the first 6 + `et al.` NLM and *Citing Medicine* now say list all ⚠️. Make it a setting.
+- **Author limit:** NLM's ICMJE sample page gives "first 6 + `et al.`" for more than 6, then notes that NLM now lists all authors ✅. *Citing Medicine*'s own wording wasn't read (NCBI was blocked). This is a setting, defaulting to list all (owner decision).
 - **Titles:** sentence case, no quotes, no italics.
 - **Journals:** names abbreviated per the NLM Catalog, with no full stops (`J Inf Sci`). Treat abbreviations as data, not an algorithm.
 - **Dates:** `2023 Mar 14`.
@@ -544,6 +568,9 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
 - **DOI:** `doi:10.…`, with no trailing full stop.
 - **Web sources:** add `[Internet]` after the title, `[cited 2026 Nov 2]`, and `Available from: URL`.
 - **Missing metadata:** use `[place unknown]` and `[publisher unknown]`; never guess.
+- **Reports:** `Author. Title. Place: Publisher; Year Month. Report No.: N.` Online adds `[cited …]` and `Available from: URL`. This is from NLM's ICMJE sample page, not *Citing Medicine*'s report chapter, which wasn't read, so it is unmarked.
+- **News stories:** `Author. Title. Newspaper. Year Mon Day;Sect. A:2 (col. 4).` A news story has its own layout, not the webpage one. This is from NLM's ICMJE sample page; *Citing Medicine*'s newspaper chapter wasn't read. The page is required in print and the section is used when present (owner default until the chapter is read).
+- **Conference date and place:** after the proceedings title, as `; 2002 Apr 3-5; Kinsdale, Ireland.` ✅ (NLM's ICMJE samples). *Citing Medicine* lists both as optional ✅. S6 gives only the year.
 
 ### Examples
 | | Reference list entry |
@@ -564,7 +591,7 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
 
 ### Overview
 - **Name:** *IEEE Reference Guide*, IEEE Publication Operations.
-- **Version:** **v11.29.2023**, the version the maintained CSL style targets ✅. Third-party copies cite a v3.28.2025 ⚠️. The official PDF URL now redirects to a Google Doc behind a login, so check the cover date by hand.
+- **Version:** **V 3.28.2025** ✅, the guide IEEE's Author Center links to today: a published Google Doc that opens without a login. The maintained CSL style targets the older v11.29.2023 ✅, so it lags in the places marked "2025" below. The app follows the 2025 guide (owner decision), so the style needs patching.
 - **URL:** <https://journals.ieeeauthorcenter.ieee.org/your-role-in-article-production/ieee-editorial-style-manual/>
 - **Used in:** engineering, computer science and electronics.
 - **System:** numbered in order of first citation.
@@ -572,8 +599,8 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
 ### In-text citations
 - **Format:** `[1]` in square brackets, never superscript. Place it inside the sentence punctuation: "…shown in [1]."
 - **Multiple sources:** `[1], [3], [5]`, not `[1, 3, 5]`.
-- **Ranges:** `[1]–[3]`, with an en dash.
-- **Combined:** `[1], [3]–[5]`.
+- **Ranges (2025):** no longer used. Every number is written out, so `[1]–[3]` becomes `[1], [2], [3]` ✅. Older guides and the CSL style use `[1]–[3]`.
+- **"Et al." in text:** when the text names three or more authors ✅.
 - **Locators:** `[1, p. 5]`, `[1, Sec. II]`.
 - **Author names in text:** the number is still required: "Nguyen et al. [1]".
 - **As a noun:** "in [1]". At the start of a sentence, write "Reference [1]".
@@ -592,9 +619,13 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
   - Journals: abbreviated with full stops, *italic* (`*J. Inf. Sci.*`).
   - Conferences: `in *Proc. …*`.
 - **Page ranges:** `pp. 215–230`, with an en dash and no elision.
-- **Article numbers:** `Art. no. e1042`.
+- **Article numbers (2025):** `Art. no. e1042`, after the month and year: `vol. 9, no. 1, 2022, Art. no. e1042` ✅.
 - **DOI:** `doi: 10.…` (lowercase, with a space), followed by a full stop ✅.
-- **Web sources:** `Accessed: Nov. 2, 2026. [Online]. Available: URL` ✅.
+- **Final full stop:** every entry ends with one, including after a DOI, except an entry ending in a URL. With a DOI or access date and a URL, the DOI or date comes first, then a full stop, then the URL ✅.
+- **No date:** `(n.d.)` in the date's position, with full stops around it ✅. Every entry needs at least a year, or the year of the access date.
+- **Web sources (2025):** `Author. "Page title." Website Title. Accessed: Nov. 2, 2026. [Online]. Available: URL`. There is no publication date, and the website title is part of the basic entry ✅.
+- **News stories:** `Author, "Title," News Source, Month Day, Year.` Online adds `[Online]. Available: URL`, with no access date ✅.
+- **Reports:** `Author, "Title," Abbrev. Company, City, State, Country, Rep. no., Year.` Online adds `Accessed:` and `[Online]. Available: URL` ✅. The guide's own online examples often leave out the company, place, number or access date ⚠️.
 - **Months:** Jan., Feb., Mar., Apr., May, Jun., Jul., Aug., Sep., Oct., Nov., Dec.
 
 ### Examples
@@ -603,16 +634,18 @@ Uses the same manual as notes-bibliography and the same author thresholds. It is
 | S1 | [1] T. L. Nguyen, J. A. Smith, and R. Patel, "Machine learning approaches to citation analysis," *J. Inf. Sci.*, vol. 47, no. 3, pp. 215–230, 2021, doi: 10.1234/jis.2021.0473. |
 | S2 | [2] M. E. Brown, *Academic Writing in the Digital Age*, 2nd ed. Oxford, U.K.: Oxford Univ. Press, 2019. |
 | S3 | [3] D. K. Lee, "Plagiarism and academic integrity," in *Handbook of Research Ethics*, M. Garcia and W. Chen, Eds. London, U.K.: Routledge, 2020, pp. 45–67. |
-| S4 | [4] Australian Government Department of Education. "Higher education statistics." Accessed: Nov. 2, 2026. [Online]. Available: https://www.example.gov.au/higher-education-statistics ⚠️ |
-| S5 | [5] A. Kowalski et al., "Open peer review at scale," *Res. Integr.*, vol. 9, no. 1, Art. no. e1042, 2022, doi: 10.1234/ri.2022.e1042. |
+| S4 | [4] Australian Government Department of Education. "Higher education statistics." Website Title. Accessed: Nov. 2, 2026. [Online]. Available: https://www.example.gov.au/higher-education-statistics |
+| S5 | [5] A. Kowalski et al., "Open peer review at scale," *Res. Integr.*, vol. 9, no. 1, 2022, Art. no. e1042, doi: 10.1234/ri.2022.e1042. |
 | S6 | [6] S. Alvarez and K. Tanaka, "Automated reference extraction from PDFs," in *Proc. Int. Conf. Digit. Libraries (ICDL)*, Lisbon, Portugal, 2023, pp. 112–119, doi: 10.1234/icdl.2023.112. |
 
-- **S4:** where the publication date (Mar. 14, 2023) goes is ⚠️.
+- **S4:** the 2025 website format has no publication date, so Mar. 14, 2023 isn't printed ✅. S4's details name no website, so the website title is a gap (owner decision), and "Website Title" only shows where it goes.
+- **S5:** the article number follows the year (2025 guide).
 
 ### Gotchas
 - Using "et al." at exactly 6 authors (it's *more than* 6).
 - Putting a comma before "and" with 2 authors.
 - Writing `[1, 3]` instead of `[1], [3]`.
+- Writing a range such as `[1]–[3]`: the 2025 guide writes out `[1], [2], [3]`.
 - Eliding page ranges.
 - Using a DOI URL instead of `doi:`.
 - Writing "Retrieved" instead of "Accessed:".
@@ -628,11 +661,11 @@ Sample S1 in each style. Status: ✅ checked against an official source or a rep
 |---|---|---|---|---|---|
 | **AMA** | 11th (2020) | medicine, US | numeric, superscript | Nguyen TL, Smith JA, Patel R. Machine learning approaches to citation analysis. *J Inf Sci*. 2021;47(3):215-230. doi:10.1234/jis.2021.0473 | author rule ✅ (library guides): 6 or fewer, list all; more than 6, first 3 + `et al` (no full stop) |
 | **CSE** | 9th (2024) | life and physical sciences | citation-sequence / citation-name / name-year | Nguyen TL, Smith JA, Patel R. Machine learning approaches to citation analysis. J Inf Sci. 2021;47(3):215–230. https://doi.org/10.1234/jis.2021.0473 | ✅ official Quick Guide: more than 5 authors, first + "et al."; no place of publication; full page ranges |
-| **AGLC4** | 4th (2018) | law, Australia | footnotes | Thi Lan Nguyen, John A Smith and Ravi Patel, 'Machine Learning Approaches to Citation Analysis' (2021) 47(3) *Journal of Information Science* 215 | ✅ Monash: journal name italic; more than 3 authors, first + "et al"; check whether an AGLC5 has been released ⚠️ |
+| **AGLC4** | 4th (2018) | law, Australia | footnotes | Thi Lan Nguyen, John A Smith and Ravi Patel, 'Machine Learning Approaches to Citation Analysis' (2021) 47(3) *Journal of Information Science* 215 | ✅ Monash: journal name italic; more than 3 authors, first + "et al". AGLC5 is in preparation, with no release found as of November 2026 ⚠️ |
 | **ACS** | ACS Guide (2020) | chemistry | numeric or author-date | Nguyen, T. L.; Smith, J. A.; Patel, R. Machine Learning Approaches to Citation Analysis. *J. Inf. Sci.* **2021**, *47* (3), 215–230. DOI: 10.1234/jis.2021.0473 | ⚠️ |
-| **OSCOLA** | 4th (2012) | law, UK | footnotes | Thi Lan Nguyen, John A Smith and Ravi Patel, 'Machine Learning Approaches to Citation Analysis' (2021) 47(3) Journal of Information Science 215 | ⚠️ journal name roman; more than 3 authors, "and others"; check for a 5th ed. |
+| **OSCOLA** | 5th (2026) ✅; the 4th (2012) is the previous edition | law, UK | footnotes | Thi Lan Nguyen, John A Smith and Ravi Patel, 'Machine Learning Approaches to Citation Analysis' (2021) 47(3) Journal of Information Science 215 | ⚠️ journal name roman; more than 3 authors, "and others". Both are 4th-edition rules, not rechecked against the 5th |
 | **Bluebook** | 21st (2020); a 22nd (2025) is reported | law, US | footnotes | Thi Lan Nguyen, John A. Smith & Ravi Patel, *Machine Learning Approaches to Citation Analysis*, 47 J. Info. Sci. 215 (2021) | ⚠️ |
-| **ASA** | 6th (2019) or later | sociology | author-date | Nguyen, Thi Lan, John A. Smith, and Ravi Patel. 2021. "Machine Learning Approaches to Citation Analysis." *Journal of Information Science* 47(3):215–30. doi:10.1234/jis.2021.0473 | ⚠️ edition |
+| **ASA** | 7th (2022) ✅ | sociology | author-date | Nguyen, Thi Lan, John A. Smith, and Ravi Patel. 2021. "Machine Learning Approaches to Citation Analysis." *Journal of Information Science* 47(3):215–30. doi:10.1234/jis.2021.0473 | ⚠️ the example wasn't checked against the 7th ed. |
 | **Australian Government Style Manual** | digital, continuously updated | Australian government (the basis of RMIT Harvard) | author-date, plus note and numeric options | Nguyen TL, Smith JA and Patel R (2021) 'Machine learning approaches to citation analysis', *Journal of Information Science*, 47(3):215–230, doi:10.1234/jis.2021.0473 | ⚠️ in-text "et al." threshold unverified (RMIT uses 3+) |
 
 URLs: [AMA](https://www.amamanualofstyle.com), [CSE](https://www.csemanual.org/Tools/CSE-Citation-Quick-Guide.html), [AGLC4](https://law.unimelb.edu.au/mulr/aglc), [ACS](https://pubs.acs.org/doi/book/10.1021/acsguide), [OSCOLA](https://www.law.ox.ac.uk/research-subject-groups/publications/oscola), [Bluebook](https://www.legalbluebook.com), [ASA](https://www.asanet.org/publications/asa-style-guide), [Style Manual](https://www.stylemanual.gov.au/referencing).
@@ -641,27 +674,30 @@ URLs: [AMA](https://www.amamanualofstyle.com), [CSE](https://www.csemanual.org/T
 
 ## Open questions
 
-Resolve these before implementing the affected style.
+Resolve these before implementing the affected style. Most need a source that was paywalled or blocked on 2026-11-30.
 
-1. **Cite Them Right:**
-   - Confirm the current edition (12th or 13th).
-   - Does the reference list list all authors or use "et al." from 4+?
-   - How should article numbers be written?
-2. **IEEE:** confirm the Reference Guide version (v11.29.2023 or v3.28.2025) and where a webpage's publication date goes.
-3. **Vancouver:** default author limit (first 6 + et al., per ICMJE, or list all, per NLM).
-4. **RMIT Harvard:**
-   - What to do with a conference paper's DOI.
-   - Whether sentence case applies to every title.
-5. **MLA 9:** comma or full stop before a DOI, and the author-is-publisher rule.
-6. **Chicago 18:**
-   - Access-date policy for websites.
-   - Proceedings-paper layout.
-7. **Turabian 10:** publication date, and which Chicago edition it follows.
-8. **Webpage entries (S4):**
-   - MLA 9: whether an italic website name is needed when the organisation is author, publisher and site.
-   - IEEE: S4 has no website title, which IEEE's web format includes. S4's metadata names no site, so it may be a missing detail.
-   - Cite Them Right 13th edition: whether books still take a place of publication.
-9. **Part B styles:** whether AGLC5, OSCOLA 5 or a newer ASA edition has been released.
+1. **Cite Them Right** (Cite Them Right Online is paywalled, so every 13th-edition rule rests on secondary guides):
+   - the reference-list "et al." (a setting, defaulting to 4+);
+   - an article number when there is also an issue number;
+   - whether a conference paper keeps its place;
+   - whether an online news story keeps its page, and whether a report with a DOI drops the access date.
+2. **Vancouver:** *Citing Medicine*'s report and newspaper chapters, its own author-limit wording, and the Ch. 3 conference example. NCBI blocked access on 2026-11-30, so the report and news rules come from NLM's ICMJE samples only.
+3. **Chicago 18:** the manual's own text (paywalled) for 14.96–14.97 (news), 14.104 (access dates), 14.115 (proceedings, S6) and 14.117 (reports, including whether the publisher is required).
+4. **MLA 9:** the Style Center posts behind the organisation, report and news rules were written for the 8th edition. Recheck them against the 9th-edition *Handbook*.
+5. **RMIT Harvard:** whether government and ABS reports can come from a library database, and the ending of an ABS report (the guide's rule and its example disagree).
+6. **IEEE:** the online report format includes the company, place, report number and access date, but the guide's own examples often leave them out.
+7. **Turabian 10:** release date and which Chicago edition it follows.
+8. **AGLC5:** not released as of November 2026.
+
+**Answered on 2026-11-30** (details in each style's section):
+- Cite Them Right: the 13th edition is current and followed; books take no place; article numbers read `article e1042`.
+- IEEE: the guide is V 3.28.2025 ✅; a webpage has no publication date ✅, and the website title is part of the entry ✅.
+- Vancouver: list all authors by default ✅; the conference date and place follow the proceedings title ✅.
+- RMIT: no DOI for conference papers ✅; no general sentence-case rule ✅; S4's site name is a gap ✅.
+- MLA: a comma before a DOI ✅; the author-is-publisher rule, and S4's italic site name ✅ (8th-edition posts).
+- APA: news stories have their own format ✅; S6 uses the edited chapter layout ✅.
+- Chicago: access dates only for undated sources and S6 as a chapter (both per library guides); news has its own format ✅.
+- OSCOLA is in its 5th edition ✅ and ASA in its 7th ✅.
 
 **General rule:** never invent missing metadata (place, publisher, month). Omit it, or use the style's placeholder, such as Vancouver's `[place unknown]` or Harvard's `no date`.
 
@@ -670,7 +706,12 @@ Resolve these before implementing the affected style.
 ## Sources
 
 **Read directly while checking the agents' work**
-- RMIT Easy Cite, RMIT Harvard guide (live page, read 2026-11-21 and 2026-11-26): <https://www.lib.rmit.edu.au/easy-cite/?styleguide=styleguide-1>
+- RMIT Easy Cite, RMIT Harvard guide (live page, read 2026-11-21, 2026-11-26 and 2026-11-30): <https://www.lib.rmit.edu.au/easy-cite/?styleguide=styleguide-1>
+- APA Style reference examples (read 2026-11-30): newspaper articles, reports, conference proceedings, webpages and missing information, under <https://apastyle.apa.org/style-grammar-guidelines/references/>
+- MLA Style Center (read 2026-11-30): <https://style.mla.org/page-range-and-doi/>, <https://style.mla.org/author-publisher-web-site-names/>, <https://style.mla.org/citing-a-company-report/>
+- IEEE Reference Guide V 3.28.2025 (read 2026-11-30), linked from <https://journals.ieeeauthorcenter.ieee.org/your-role-in-article-production/ieee-editorial-style-manual/>
+- Chicago Manual "What's New" and chapter 14 contents (read 2026-11-30): <https://www.chicagomanualofstyle.org/help-tools/what-s-new.html>, <https://www.chicagomanualofstyle.org/book/ed18/part3/ch14/toc.html>
+- OSCOLA (Oxford Faculty of Law): <https://www.law.ox.ac.uk/oscola>; ASA Style Guide, 7th ed. (ASA store)
 - CSE Citation Quick Guide: <https://www.csemanual.org/Tools/CSE-Citation-Quick-Guide.html>
 - CSL styles repository (`apa`, `harvard-cite-them-right`, `rmit-university-harvard`, `ieee`, `modern-language-association`, `chicago-notes-bibliography`, `chicago-author-date`): <https://github.com/citation-style-language/styles>
 
