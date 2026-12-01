@@ -6,10 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A website that formats references (citations) in APA 7, Cite Them Right Harvard, RMIT Harvard, MLA 9, Chicago 18 (notes-bibliography and author-date), Vancouver and IEEE.
 
-It is at the research stage. There is no application code yet, so there are no build, lint or test commands. Add them here when the first code lands.
-
-App copy is in Australian English.
-
 ## Repository Structure
 
 ```
@@ -37,7 +33,7 @@ Read its marks before implementing a rule:
 
 - ✅ was checked against an official source or a maintained CSL style.
 - ⚠️ is doubtful or disputed.
-- **Unmarked was not individually checked.** This covers most of APA 7, MLA 9 and the Cite Them Right reference-list formats.
+- **Unmarked was not individually checked.** This still covers most of Cite Them Right (its official site is paywalled) and parts of MLA 9.
 
 Check anything without a ✅ against the style's own authority first, and see "Open questions" at the end of the doc. When a rule is confirmed, update its mark.
 
@@ -56,6 +52,8 @@ Every style formats the same six fictional sources (S1–S6). The entries were c
 - **Don't use the published `rmit-university-harvard.csl` unpatched.** It follows superseded rules. The live RMIT Easy Cite guide is the authority.
 - **"Harvard" is not one style.** Cite Them Right and RMIT Harvard differ in "et al." thresholds, author names, page locators and DOI format. Keep them as separate named styles.
 - **Chicago 17 and 18 have different author limits**, so the edition is part of the style's identity.
+- **Two maintained styles lag their guides.** The app follows the IEEE Reference Guide V 3.28.2025 and Cite Them Right's 13th edition (2025). `ieee.csl` and `harvard-cite-them-right.csl` target older editions, so patch both.
+- **doi.org's CSL-JSON isn't ready to render.** For a Crossref DOI, its `type` is Crossref's own id, such as `journal-article`. For a DataCite DOI, the type is lossy: a book chapter comes back as `article`. Map the type to a source type and a real CSL type before rendering.
 - **One source can need several strings.** Chicago notes-bibliography needs a full note, a short note and a bibliography entry, with different punctuation in each.
 - **In-text output depends on the whole document, not one source.** Vancouver and IEEE number sources by first citation. Author-date a/b suffixes depend on the full reference list.
 - **Some rules vary by institution or journal**, such as Vancouver's author limit and number format, and Cite Them Right's reference-list "et al.". The doc says which should be settings.
