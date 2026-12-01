@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Patched from rmit-university-harvard.csl, citation-style-language/styles commit e27b9b7e204b1a40998f774ff05c8a6ed6a5f7d8, on 2026-11-28 (round 3). Changes: spike 1 (et al./and/locator/conference layout) plus journal volume(issue):pages and article number, DOI and no-DOI endings, book/chapter DOI, printed conference papers, in-text et al. from 3 authors, hyphen in page ranges; round 2: single-quoted journal/chapter/printed-proceedings titles, chapter editors as names with (ed)/(eds), no chapter pages, final full stops, webpage site name plus website; round 3: hyphen and spacing in conference date ranges; round 4 (2026-11-30): journal read online with no DOI prints the website name (publisher) plus website. Diff: rmit-harvard.patch -->
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="sort-only" default-locale="en-GB">
+  <info>
+    <title>RMIT University (author-date/Harvard)</title>
+    <id>http://www.zotero.org/styles/rmit-university-harvard</id>
+    <link href="http://www.zotero.org/styles/rmit-university-harvard" rel="self"/>
+    <link href="http://www.zotero.org/styles/harvard-deakin-university" rel="template"/>
+    <link href="https://www.lib.rmit.edu.au/easy-cite/" rel="documentation"/>
+    <author>
+      <name>Katie Finch</name>
+      <email>library.systems@rmit.edu.au</email>
+    </author>
+    <contributor>
+      <name>Local patch (see comment at top)</name>
+    </contributor>
+    <category citation-format="author-date"/>
+    <category field="generic-base"/>
+    <updated>2025-07-31T10:12:22+00:00</updated>
+    <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
+  </info>
+  <locale xml:lang="en">
+    <terms>
+      <term name="editor" form="short">
+        <single>ed.</single>
+        <multiple>eds</multiple>
+      </term>
+      <term name="translator" form="short">
+        <single>trans.</single>
+        <multiple>trans</multiple>
+      </term>
+      <term name="edition" form="short">edn</term>
+      <term name="volume" form="short">vol.</term>
+      <term name="chapter" form="short">ch.</term>
+      <term name="page-range-delimiter">-</term>
+    </terms>
+  </locale>
+  <macro name="editor">
+    <names variable="editor" delimiter=", ">
+      <name and="symbol" initialize-with="" delimiter=", "/>
+      <label form="short" strip-periods="false" prefix=" (" suffix=")"/>
+    </names>
+  </macro>
+  <macro name="noauthor_title">
+    <choose>
+      <if type="article-newspaper">
+        <names variable="author">
+          <name/>
+          <substitute>
+            <text variable="container-title" font-style="italic"/>
+          </substitute>
+        </names>
+      </if>
+      <else>
+        <names variable="author">
+          <name/>
+          <substitute>
+            <choose>
+              <if type="webpage post post-weblog" match="any">
+                <text variable="title" strip-periods="true" font-style="italic"/>
+              </if>
+              <else-if type="bill book graphic legal_case legislation motion_picture report song thesis" match="any">
+                <text variable="title" strip-periods="true" font-style="italic"/>
+              </else-if>
+              <else>
+                <text variable="title" quotes="true"/>
+              </else>
+            </choose>
+          </substitute>
+        </names>
+      </else>
+    </choose>
+  </macro>
+  <macro name="author">
+    <names variable="author">
+      <name name-as-sort-order="all" and="text" sort-separator=" " initialize-with="" delimiter=", " delimiter-precedes-last="never"/>
+      <label form="short" strip-periods="true" prefix=" (" suffix=")"/>
+      <substitute>
+        <names variable="editor"/>
+        <names variable="translator"/>
+        <text macro="noauthor_title"/>
+      </substitute>
+    </names>
+  </macro>
+  <macro name="author-short">
+    <names variable="author">
+      <name form="short" and="text" delimiter=", " delimiter-precedes-last="never" initialize-with=". "/>
+      <substitute>
+        <names variable="editor"/>
+        <names variable="translator"/>
+        <text macro="noauthor_title"/>
+      </substitute>
+    </names>
+  </macro>
+  <macro name="accessed-date">
+    <group delimiter=" ">
+      <text term="accessed"/>
+      <date variable="accessed" form="text">
+        <date-part name="day"/>
+        <date-part name="month"/>
+        <date-part name="year"/>
+      </date>
+    </group>
+  </macro>
+  <macro name="access">
+    <choose>
+      <if variable="URL" type="article-newspaper report speech webpage post post-weblog" match="any">
+        <group delimiter=". ">
+          <group prefix=" ">
+            <text macro="accessed-date"/>
+          </group>
+          <text variable="URL"/>
+        </group>
+      </if>
+    </choose>
+  </macro>
+  <macro name="journal-end">
+    <choose>
+      <if variable="DOI">
+        <text variable="DOI" prefix=", doi:" suffix="."/>
+      </if>
+      <else-if variable="source">
+        <group delimiter=", " prefix=", " suffix=".">
+          <text macro="accessed-date"/>
+          <text variable="source" suffix=" database"/>
+        </group>
+      </else-if>
+      <else-if variable="URL">
+        <!-- Round 4: website name for a journal read online with no DOI, held in publisher (owner decision 2026-11-30). -->
+        <text variable="publisher" prefix=", " suffix=" website"/>
+        <text macro="access" prefix=","/>
+      </else-if>
+      <else>
+        <text value="."/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="conference-end">
+    <choose>
+      <if variable="source">
+        <group delimiter=", " prefix=", " suffix=".">
+          <text macro="accessed-date"/>
+          <text variable="source" suffix=" database"/>
+        </group>
+      </if>
+      <else-if variable="URL">
+        <text macro="access" prefix=","/>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="publisher-doi">
+    <choose>
+      <if type="book chapter paper-conference" match="any">
+        <choose>
+          <if variable="DOI">
+            <group delimiter=", " suffix=".">
+              <text variable="publisher"/>
+              <text variable="DOI" prefix="doi:"/>
+            </group>
+          </if>
+          <else-if variable="URL">
+            <text macro="publisher"/>
+          </else-if>
+          <else>
+            <text macro="publisher" suffix="."/>
+          </else>
+        </choose>
+      </if>
+      <else>
+        <text macro="publisher"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="chapter-body">
+    <text macro="title" prefix=" "/>
+    <group delimiter=" " prefix=", ">
+      <text term="in"/>
+      <group delimiter=", ">
+        <group delimiter=" ">
+          <names variable="editor" delimiter=", ">
+            <name name-as-sort-order="all" and="text" sort-separator=" " initialize-with="" delimiter=", " delimiter-precedes-last="never"/>
+            <label form="short" strip-periods="true" prefix=" (" suffix=")"/>
+          </names>
+          <text variable="container-title" font-style="italic"/>
+        </group>
+        <text variable="collection-title"/>
+        <text macro="edition"/>
+        <text macro="publisher-doi"/>
+      </group>
+    </group>
+  </macro>
+  <macro name="newspaper-webpage">
+    <choose>
+      <if type="article-newspaper">
+        <group prefix=" " delimiter=", ">
+          <date variable="issued" prefix="">
+            <date-part name="day" suffix=" "/>
+            <date-part name="month" suffix=""/>
+          </date>
+        </group>
+      </if>
+    </choose>
+  </macro>
+  <macro name="presentation">
+    <choose>
+      <if type="speech">
+        <group delimiter=", ">
+          <text variable="genre"/>
+          <text variable="event"/>
+          <text variable="event-place"/>
+        </group>
+      </if>
+    </choose>
+  </macro>
+  <macro name="report-number">
+    <choose>
+      <if type="report">
+        <text variable="number" suffix=","/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="title">
+    <choose>
+      <if type="article-journal chapter paper-conference" match="any">
+        <text variable="title" prefix="'" suffix="'"/>
+      </if>
+      <else-if type="webpage post post-weblog" match="any">
+        <text variable="title" strip-periods="true" font-style="italic"/>
+      </else-if>
+      <else-if type="bill book graphic legal_case legislation motion_picture report song thesis" match="any">
+        <text variable="title" strip-periods="false" font-style="italic" suffix=","/>
+      </else-if>
+      <else>
+        <text variable="title"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="publisher">
+    <group delimiter=", ">
+      <text variable="publisher"/>
+      <text variable="publisher-place"/>
+    </group>
+  </macro>
+  <macro name="year-date">
+    <choose>
+      <if variable="issued">
+        <date variable="issued">
+          <date-part name="year"/>
+        </date>
+      </if>
+      <else>
+        <text term="no date" form="short"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="pages">
+    <label suffix=" " variable="page" form="short"/>
+    <text variable="page"/>
+    <choose>
+      <if match="none" variable="page">
+        <text variable="page-first"/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="edition">
+    <choose>
+      <if is-numeric="edition">
+        <group delimiter=" ">
+          <number variable="edition" form="ordinal"/>
+          <text term="edition" form="short"/>
+        </group>
+      </if>
+      <else>
+        <text variable="edition" strip-periods="false"/>
+      </else>
+    </choose>
+  </macro>
+  <citation et-al-min="3" et-al-use-first="1" disambiguate-add-year-suffix="true" disambiguate-add-names="true" collapse="year">
+    <layout prefix="(" suffix=")" delimiter="; ">
+      <group delimiter=":">
+        <group delimiter=" ">
+          <text macro="author-short"/>
+          <text macro="year-date"/>
+        </group>
+        <text variable="locator"/>
+      </group>
+    </layout>
+  </citation>
+  <bibliography hanging-indent="false">
+    <sort>
+      <key macro="author"/>
+      <key macro="year-date"/>
+    </sort>
+    <layout>
+      <text macro="author"/>
+      <choose>
+        <if type="paper-conference">
+          <choose>
+            <if variable="source URL" match="any">
+              <date variable="issued" prefix=" (" suffix=")">
+                <date-part name="day" suffix=" " range-delimiter="-"/>
+                <date-part name="month" suffix=" " range-delimiter="-"/>
+                <date-part name="year" range-delimiter="-"/>
+              </date>
+            </if>
+            <else>
+              <date variable="issued" prefix=" (" suffix=")">
+                <date-part name="year"/>
+              </date>
+            </else>
+          </choose>
+        </if>
+        <else>
+          <date variable="issued" prefix=" (" suffix=")">
+            <date-part name="year"/>
+          </date>
+        </else>
+      </choose>
+      <choose>
+        <if type="bill book graphic legal_case legislation motion_picture report song thesis" match="any">
+          <group delimiter=" " prefix=" ">
+            <text macro="title"/>
+            <text macro="report-number"/>
+            <text macro="edition" suffix=","/>
+            <text macro="editor"/>
+          </group>
+          <text prefix=" " macro="publisher-doi"/>
+        </if>
+        <else-if type="paper-conference">
+          <choose>
+            <if variable="source URL" match="any">
+              <text variable="title" prefix=" '" suffix="'"/>
+              <text value=" [conference presentation]"/>
+              <text variable="event" font-style="italic" prefix=", "/>
+              <text variable="event-place" prefix=", "/>
+            </if>
+            <else>
+              <text macro="chapter-body"/>
+            </else>
+          </choose>
+        </else-if>
+        <else-if type="chapter" match="any">
+          <text macro="chapter-body"/>
+        </else-if>
+        <else-if type="webpage post post-weblog" match="any">
+          <text macro="title" prefix=" "/>
+          <group delimiter=" " prefix=", ">
+            <choose>
+              <if type="webpage">
+                <text variable="container-title" suffix=" website"/>
+              </if>
+              <else>
+                <text variable="container-title"/>
+              </else>
+            </choose>
+          </group>
+        </else-if>
+        <else>
+          <group suffix=",">
+            <text macro="title" prefix=" "/>
+            <text macro="editor" prefix=" "/>
+          </group>
+          <group prefix=" ">
+            <text variable="container-title" font-style="italic"/>
+            <choose>
+              <if type="article-journal">
+                <group delimiter=":" prefix=", ">
+                  <group>
+                    <text variable="volume"/>
+                    <text variable="issue" prefix="(" suffix=")"/>
+                  </group>
+                  <choose>
+                    <if variable="page">
+                      <text variable="page"/>
+                    </if>
+                    <else-if variable="page-first">
+                      <text variable="page-first"/>
+                    </else-if>
+                    <else>
+                      <text variable="number" prefix="Article "/>
+                    </else>
+                  </choose>
+                </group>
+              </if>
+              <else>
+                <group prefix=", " delimiter=", ">
+                  <text variable="volume" prefix="vol. "/>
+                  <text variable="issue" prefix="no. "/>
+                  <text macro="pages"/>
+                </group>
+              </else>
+            </choose>
+          </group>
+        </else>
+      </choose>
+      <text macro="presentation" prefix=", "/>
+      <text macro="newspaper-webpage" prefix=", "/>
+      <choose>
+        <if type="article-journal">
+          <text macro="journal-end"/>
+        </if>
+        <else-if type="paper-conference">
+          <text macro="conference-end"/>
+        </else-if>
+        <else-if type="book chapter" match="any">
+          <choose>
+            <if variable="DOI"/>
+            <else-if variable="URL">
+              <text macro="access" prefix=", "/>
+            </else-if>
+          </choose>
+        </else-if>
+        <else-if variable="URL">
+          <text macro="access" prefix=", "/>
+        </else-if>
+        <else>
+          <text macro="access" prefix=", "/>
+          <text value="."/>
+        </else>
+      </choose>
+    </layout>
+  </bibliography>
+</style>
