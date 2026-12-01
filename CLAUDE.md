@@ -11,6 +11,11 @@ A website that formats references (citations) in APA 7, Cite Them Right Harvard,
 ```
 docs/
   referencing-styles.md   # The spec: formatting rules for each style, with six sample sources
+public/csl/               # CSL styles and locales, served to the browser. A patched style says so in a comment at the top
+src/
+  engine.ts               # Wraps citeproc: one engine per style, renders reference lists
+  engine.test.ts
+  citeproc.d.ts           # Hand-written types for the citeproc calls used (citeproc ships none)
 README.md
 ```
 
@@ -24,6 +29,15 @@ README.md
 | Tests | `node --test` |
 | Engine | CSL styles rendered by citeproc-js 2.4.63 (pinned) |
 | Hosting | Cloudflare Workers with static assets |
+
+Packages are pinned to exact versions. Beyond citeproc, there are only typescript, esbuild and `@types/node` (for type-checking tests).
+
+```
+npm install      # once
+npm run check    # type check (tsc --noEmit)
+npm test         # node --test on src/**/*.test.ts
+npm run build    # esbuild bundle to dist/engine.js
+```
 
 ## The spec: docs/referencing-styles.md
 
@@ -42,6 +56,7 @@ Every style formats the same six fictional sources (S1–S6). The entries were c
 ## Design constraints
 
 - **The engine is CSL**, chosen after two spikes. Build one engine per style and reuse it. Building one takes about 0.5 s for APA or Chicago, while rendering takes milliseconds.
+- **Always give citeproc the en-US locale** as well as the style's own. It loads en-US first and falls back to it for any term the other locale lacks.
 - **CSL doesn't flag missing details.**
   - Gaps show only through placeholder values, so the app keeps its own list of the details each style needs for each source type.
   - Filling every empty field creates false gaps.
