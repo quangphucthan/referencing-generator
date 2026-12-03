@@ -6,10 +6,19 @@ export type SourceType = 'article-journal' | 'book' | 'chapter' | 'paper-confere
 export type Flag =
     | 'preprint' | 'thesis' | 'standard' | 'dataset' | 'database' | 'software'
     | 'container' | 'whole-volume' | 'reference-entry' | 'part' | 'ambiguous'
-    | 'poster' | 'presentation' | 'no-closer-type' | 'unknown-type' | 'two-kinds' | 'fallback';
+    | 'poster' | 'presentation' | 'no-closer-type' | 'unknown-type' | 'two-kinds' | 'fallback'
+    | 'details-missing';
 
 // high = DOI or ISBN record, medium = strong tag or specific type, low = weak clue,
 // fallback = could not tell (design doc section 5).
 export type Level = 'high' | 'medium' | 'low' | 'fallback';
 
 export type Classification = { type: SourceType; level: Level; flag?: Flag };
+
+// Why a lookup gave no answer (design doc section 6). The wording comes later, with the screen.
+// not-found: no such DOI. busy: HTTP 429. timeout: no answer in time. unavailable: anything else.
+export type Failure = 'not-found' | 'busy' | 'timeout' | 'unavailable';
+export type LookupResult = Classification | { failure: Failure };
+
+// Stop waiting for a lookup service after about 8 seconds (design doc section 6).
+export const LOOKUP_TIMEOUT_MS = 8000;
