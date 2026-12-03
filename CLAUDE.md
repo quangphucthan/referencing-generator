@@ -14,8 +14,10 @@ docs/
 public/csl/               # CSL styles and locales, served to the browser. A patched style says so in a comment at the top
 src/
   engine.ts               # Wraps citeproc: one engine per style, renders reference lists
-  engine.test.ts
   citeproc.d.ts           # Hand-written types for the citeproc calls used (citeproc ships none)
+  source-type.ts          # The seven source types (named by their CSL type), flags and levels
+  read-input.ts, isbn.ts  # Link classifier: what was pasted (DOI, ISBN, web address, title)
+  doi-type.ts, page-tags.ts  # Link classifier: the source type from a DOI record or a page's tags
 README.md
 ```
 
@@ -35,7 +37,7 @@ Packages are pinned to exact versions. Beyond citeproc, there are only typescrip
 ```
 npm install      # once
 npm run check    # type check (tsc --noEmit)
-npm test         # node --test on src/**/*.test.ts
+npm test         # node --test on local
 npm run build    # esbuild bundle to dist/engine.js
 ```
 
