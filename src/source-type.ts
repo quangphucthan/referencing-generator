@@ -17,7 +17,8 @@ export type Classification = { type: SourceType; level: Level; flag?: Flag };
 
 // Why a lookup gave no answer (design doc section 6). The wording comes later, with the screen.
 // not-found: no such DOI. busy: HTTP 429. timeout: no answer in time. unavailable: anything else.
-export type Failure = 'not-found' | 'busy' | 'timeout' | 'unavailable';
+// Reading a web page adds: too-many-redirects (more than 5), and blocked (an answer we can't use).
+export type Failure = 'not-found' | 'busy' | 'timeout' | 'unavailable' | 'too-many-redirects' | 'blocked';
 export type LookupResult = Classification | { failure: Failure };
 
 // Stop waiting for a lookup service after about 8 seconds (design doc section 6).
