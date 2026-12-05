@@ -65,6 +65,12 @@ export function typeFromTags(tags: PageTags): TagsResult {
         if (isbn) return { route: 'isbn', isbn };
     }
 
+    return typeFromSignals(tags);
+}
+
+// Steps 3-6 only: what the page's own tags say, ignoring any DOI or ISBN in them.
+// Why it is separate: when a DOI record and the page disagree (R3), classify needs the page's own type to compare.
+export function typeFromSignals(tags: PageTags): Classification {
     // 3. Highwire strong tags (R4). Two different Source types: R10.
     const strong = Object.keys(highwire).filter((name) => values(tags, name).length > 0).map((name) => highwire[name] as Signal);
     if (strong.length > 0) {

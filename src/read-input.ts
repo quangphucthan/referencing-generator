@@ -40,12 +40,21 @@ function parseWebAddress(text: string): URL | null {
     return url.protocol === 'doi:' || url.protocol === 'isbn:' ? null : url;
 }
 
+// arXiv papers have a DOI that is built from the id: 10.48550/arXiv.<id>. The id is new-style
+// (1706.03762) or old-style with a slash (hep-th/9901001). A version suffix (v7) and .pdf are dropped.
+const ARXIV_PATH = /^\/(?:abs|pdf)\/(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(?:v\d+)?(?:\.pdf)?$/;
+
 function fromWebAddress(text: string, url: URL): Input {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return { kind: 'refused' };
     const path = decode(url.pathname); // url.search and url.hash are ignored
     const doiPath = path.replace(/^\//, '');
     if ((url.hostname === 'doi.org' || url.hostname === 'dx.doi.org') && DOI_WHOLE.test(doiPath)) {
         return { kind: 'doi', doi: doiPath };
+    }
+    // Before findDoi and the PDF check, so arXiv PDFs take the DOI route and an id like 2310.12345 is not misread
+    if (url.hostname === 'arxiv.org' || url.hostname === 'www.arxiv.org') {
+        const id = path.match(ARXIV_PATH)?.[1];
+        if (id) return { kind: 'doi', doi: `10.48550/arXiv.${id}`, url: text };
     }
     const doi = findDoi(path);
     if (doi) return { kind: 'doi', doi, url: text };
