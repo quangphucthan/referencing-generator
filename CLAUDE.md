@@ -10,14 +10,33 @@ A website that formats references (citations) in APA 7, Cite Them Right Harvard,
 
 ```
 docs/
-  referencing-styles.md   # The spec: formatting rules for each style, with six sample sources
-public/csl/               # CSL styles and locales, served to the browser. A patched style says so in a comment at the top
+  referencing-styles.md          # The spec: formatting rules for each style, with six sample sources
+public/                          # Served to the browser
+  index.html, style.css          # The "Find a source" page
+  csl/                           # CSL styles and locales. A patched style says so in a comment at the top
 src/
-  engine.ts               # Wraps citeproc: one engine per style, renders reference lists
-  citeproc.d.ts           # Hand-written types for the citeproc calls used (citeproc ships none)
-  source-type.ts          # The seven source types (named by their CSL type), flags and levels
-  read-input.ts, isbn.ts  # Link classifier: what was pasted (DOI, ISBN, web address, title)
-  doi-type.ts, page-tags.ts  # Link classifier: the source type from a DOI record or a page's tags
+  # The page
+  find-screen.ts                 # Handles the "Look up" click and draws the answer
+  wording.ts                     # Every answer and error message the page shows
+
+  # Link classifier: from pasted text to a source type, or a failure
+  classify.ts                    # Start here: ties the files below together
+  read-input.ts, isbn.ts         # What was pasted (DOI, ISBN, web address, title)
+  book-site.ts                   # Open Library and Google Books addresses are books
+  doi-lookup.ts, isbn-lookup.ts  # Ask doi.org, DataCite, Crossref and Open Library
+  doi-type.ts, page-tags.ts      # The source type from a DOI record or a page's tags
+  source-type.ts                 # The seven source types (named by their CSL type), flags and levels
+
+  # Cloudflare Worker: reads a pasted web page for the classifier
+  worker.ts                      # GET /api/read?url=... Sends back the page's tags or a failure, never its text
+  read-page.ts                   # Fetches the page and follows its redirects
+  collect-tags.ts                # Sorts the page's raw tags into the form page-tags.ts reads
+  workers.d.ts                   # Hand-written types for Cloudflare's HTMLRewriter
+
+  # Formatting engine
+  engine.ts                      # Wraps citeproc: one engine per style, renders reference lists
+  citeproc.d.ts                  # Hand-written types for the citeproc calls used (citeproc ships none)
+wrangler.jsonc                   # Cloudflare settings: the Worker, the public/ folder and the build command
 README.md
 ```
 
@@ -38,7 +57,8 @@ Packages are pinned to exact versions. Beyond citeproc, there are only typescrip
 npm install      # once
 npm run check    # type check (tsc --noEmit)
 npm test         # node --test on local
-npm run build    # esbuild bundle to dist/engine.js
+npm run build    # esbuild bundles to public/app.js (the page) and dist/engine.js, both git-ignored
+npx wrangler@4.169.1 dev    # build, then run the page and the Worker locally
 ```
 
 ## The spec: docs/referencing-styles.md
