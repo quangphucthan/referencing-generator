@@ -1,4 +1,5 @@
 import { collectTags } from './collect-tags.ts';
+import type { PageTags } from './page-tags.ts';
 import { readPage } from './read-page.ts';
 import type { Failure } from './source-type.ts';
 
@@ -7,9 +8,8 @@ const MAX_HEAD_BYTES = 512 * 1024; // safety cap for a page with no <body>
 
 // Every answer is JSON and never cached. Only tags and failures go out, never page text,
 // so the Worker cannot be used as an open proxy.
-const answer = (body: object, status = 200) =>
+const answer = (body: { tags: PageTags } | { failure: Failure } | { error: string }, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const fail = (failure: Failure) => answer({ failure });
 
 // Reads only the <head>, then stops: every <meta> we use sits there, and stopping early saves CPU time.
 async function readHead(response: Response): Promise<{ metas: [string, string][]; jsonLd: string[] }> {
@@ -71,7 +71,7 @@ export default {
         if (!url || url.length > MAX_URL_LENGTH) return answer({ error: 'bad-request' }, 400);
 
         // Never read our own site: a link to /api/read would make the Worker call itself over and over.
-        if (URL.canParse(url) && new URL(url).host === new URL(request.url).host) return fail('blocked');
+        if (URL.canParse(url) && new URL(url).host === new URL(request.url).host) return answer({ failure: 'blocked' });
 
         try {
             const page = await readPage(url);
@@ -80,12 +80,12 @@ export default {
             // PDFs and other files are not read.
             if (!(page.headers.get('Content-Type') ?? '').includes('html')) {
                 await page.body?.cancel();
-                return fail('blocked');
+                return answer({ failure: 'blocked' });
             }
             const { metas, jsonLd } = await readHead(page);
             return answer({ tags: collectTags(metas, jsonLd) });
         } catch {
-            return fail('unavailable');
+            return answer({ failure: 'unavailable' });
         }
     },
 };
