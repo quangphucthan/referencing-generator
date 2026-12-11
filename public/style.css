@@ -1,0 +1,148 @@
+:root {
+    --paper: #FFFFFF;
+    --panel: #F2F4F8;
+    --ink: #14181F;
+    --ink-2: #444C5A;
+    --ink-3: #5B6472;
+    --edge: #6B7587;
+    --check: #B3261E;
+    --link: #1B3FA0;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+    --space-9: 96px;
+    --radius: 2px;
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/24px var(--font);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    height: 56px;
+    padding: 0 var(--space-5);
+    background: var(--panel);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+main {
+    max-width: 496px;
+    min-width: 0;
+    margin: var(--space-5);
+}
+
+h1 {
+    margin: 0 0 var(--space-5);
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 600;
+}
+
+.field {
+    margin-bottom: var(--space-5);
+    min-width: 0;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+}
+
+.hint, .read-as {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+input[type="text"] {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin-top: var(--space-2);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+}
+
+input[aria-invalid="true"] {
+    border: 2px solid var(--check);
+    padding: 0 calc(var(--space-3) - 1px);
+}
+
+input:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+}
+
+button {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Never display: none, even when empty: a live region must stay in the accessibility tree to be announced. */
+#answer {
+    min-width: 0;
+    margin-top: var(--space-5);
+    overflow-wrap: anywhere;
+}
+
+#answer p { margin: 0; }
+#answer h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+
+#answer .read-as { margin-bottom: var(--space-3); }
+
+.notice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-left: var(--space-3);
+    border-left: 3px solid var(--ink);
+}
+.notice--failure { border-left-color: var(--check); }
+
+@media (min-width: 760px) {
+    .brand {
+        padding: 0 var(--space-9);
+        font-size: 18px;
+    }
+    main { margin: var(--space-8) var(--space-9); }
+    h1 { font-size: 22px; line-height: 30px; }
+    button {
+        width: auto;
+        min-height: 44px;
+    }
+}

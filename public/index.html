@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Find a source - Referencing Generator</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="brand">Referencing Generator</header>
+    <main>
+        <h1>Find a source</h1>
+        <form id="find-form" novalidate>
+            <div class="field">
+                <label for="source-input">DOI, ISBN, web address or title</label>
+                <p class="hint" id="source-hint">Paste or type one. We show which of these we read it as.</p>
+                <input type="text" id="source-input" name="source" autocomplete="off" spellcheck="false" aria-describedby="source-hint">
+            </div>
+            <button type="submit">Look up</button>
+            <div id="answer" aria-live="polite"></div>
+        </form>
+    </main>
+    <script src="/app.js" defer></script>
+</body>
+</html>
