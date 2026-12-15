@@ -23,3 +23,16 @@ export type LookupResult = Classification | { failure: Failure };
 
 // Stop waiting for a lookup service after about 8 seconds (design doc section 6).
 export const LOOKUP_TIMEOUT_MS = 8000;
+
+// One work found by a title search. Only `title` and `result` are always known; a missing detail is
+// left out, never guessed.
+export type Match = {
+    title: string; // with its subtitle
+    result: Classification;
+    author?: string; // the first author only, to help the user recognise the work
+    year?: number; // for a book, the year it was first published, not the year of the user's edition
+    container?: string; // the journal or book it is in
+    doi?: string; // articles and other works
+    editions?: number; // books: how many editions Open Library lists
+};
+export type SearchResult = Match[] | { failure: Failure };
