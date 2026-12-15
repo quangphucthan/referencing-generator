@@ -5,15 +5,19 @@ import type { PageTags } from './page-tags.ts';
 import { lookupDoi } from './doi-lookup.ts';
 import { lookupIsbn } from './isbn-lookup.ts';
 import { isBookSite, isbnFromUrl } from './book-site.ts';
+import { searchBooks } from './book-search.ts';
+import { plain, searchArticles } from './article-search.ts';
 import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
-import type { Failure, LookupResult, SourceType } from './source-type.ts';
+import type { Failure, LookupResult, Match, SearchResult, SourceType } from './source-type.ts';
 
 // What the screen needs: how the text was read, the answer (if there is one yet), and,
 // when a DOI record and the page's own tags disagree, the type the page suggested (R3).
-// No `result` for a PDF, refused input or a title: the first two have no answer, the title Lookup comes later.
+// No `result` for a PDF or refused input, which have no answer. A title has no `result` either: it has
+// `matches`, the books and the articles found, and either group can be a failure. `chosen` is the match
+// the user picked from them: the screen sets it, `classify` never does.
 // `record` says which lookup produced the result: a DOI record or an ISBN record. It is absent for a
 // result read from the page's tags, a book-site fallback, or a Worker failure.
-export type Outcome = { input: Input; result?: LookupResult; conflictWith?: SourceType; record?: 'doi' | 'isbn' };
+export type Outcome = { input: Input; result?: LookupResult; conflictWith?: SourceType; record?: 'doi' | 'isbn'; matches?: { books: SearchResult; articles: SearchResult }; chosen?: Match };
 
 // A book site is a book even when we can't read its page (design doc section 2: by the host name only).
 const bookWithGaps: LookupResult = { type: 'book', level: 'medium', flag: 'details-missing' };
@@ -74,6 +78,18 @@ async function classifyUrl(url: string): Promise<Pick<Outcome, 'result' | 'confl
     return { result: bookSite ? bookWithGaps : found };
 }
 
+// Open Library also searches subjects and descriptions, so it can offer books that have nothing to do with
+// the title. A book stays when at least half the words match. We count against the shorter of the two titles,
+// because the user may type a subtitle that Open Library lacks, or the other way round.
+// ponytail: splits on spaces, so a Chinese or Japanese title must match whole. Use Intl.Segmenter if that matters.
+function sharesWords(typed: string, book: Match): boolean {
+    const typedWords = new Set(plain(typed).split(' '));
+    const titleWords = new Set(plain(book.title).split(' '));
+    const bookWords = new Set([...titleWords, ...plain(book.author ?? '').split(' ')]);
+    const shared = [...typedWords].filter((word) => bookWords.has(word)).length;
+    return shared >= Math.min(typedWords.size, titleWords.size) / 2;
+}
+
 export async function classify(text: string): Promise<Outcome> {
     const input = readInput(text);
     switch (input.kind) {
@@ -83,6 +99,12 @@ export async function classify(text: string): Promise<Outcome> {
             return { input, result: await lookupIsbn(input.isbn), record: 'isbn' };
         case 'url':
             return { input, ...(await classifyUrl(input.url)) };
+        case 'title': {
+            // Both searches start now and we wait for both. A search that fails comes back as
+            // { failure }, so one failing never hides the other's matches.
+            const [books, articles] = await Promise.all([searchBooks(input.title), searchArticles(input.title)]);
+            return { input, matches: { books: Array.isArray(books) ? books.filter((book) => sharesWords(input.title, book)) : books, articles } };
+        }
         default:
             return { input };
     }

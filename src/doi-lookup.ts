@@ -4,7 +4,7 @@ import { typeFromCrossref, typeFromDataCite, typeFromOtherRegistry } from './doi
 
 // One request. Gives back the status and the JSON body (undefined if the body is not JSON),
 // or a Failure. A 429 is "busy" for every service, so it is handled here once.
-async function get(url: string, headers?: Record<string, string>): Promise<{ status: number; body: unknown } | { failure: Failure }> {
+export async function get(url: string, headers?: Record<string, string>): Promise<{ status: number; body: unknown } | { failure: Failure }> {
     try {
         const response = await fetch(url, { headers, signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
         if (response.status === 429) return { failure: 'busy' };
@@ -17,7 +17,7 @@ async function get(url: string, headers?: Record<string, string>): Promise<{ sta
 }
 
 // Reads body.a.b.c without crashing when a part is missing: gives undefined instead.
-function dig(value: unknown, ...keys: (string | number)[]): unknown {
+export function dig(value: unknown, ...keys: (string | number)[]): unknown {
     for (const key of keys) {
         if (typeof value !== 'object' || value === null) return undefined;
         value = (value as Record<string | number, unknown>)[key];

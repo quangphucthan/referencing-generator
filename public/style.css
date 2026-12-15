@@ -134,6 +134,60 @@ button {
 }
 .notice--failure { border-left-color: var(--check); }
 
+/* The list of matches for a title. Not a live region: #answer says how many, this holds the list. */
+#matches {
+    min-width: 0;
+    margin-top: var(--space-5);
+    overflow-wrap: anywhere;
+}
+#matches:empty { margin-top: 0; }
+
+#matches h2 {
+    margin: 0 0 var(--space-3);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+#matches h3 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+}
+#matches p {
+    margin: var(--space-4) 0 0;
+    font-size: 14px;
+    line-height: 20px;
+}
+#matches h3 + p { margin-top: 0; }
+
+#matches ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+#matches li { min-width: 0; }
+
+/* Own classes, so these two do not inherit the full-width ink button above. */
+.match-button, .back-button {
+    display: block;
+    min-width: 0;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 400;
+    text-align: left;
+}
+.match-button { width: 100%; }
+.back-button { width: auto; font-weight: 600; }
+.match-title { display: block; font-weight: 600; }
+.match-detail { display: block; color: var(--ink-3); font-size: 14px; line-height: 20px; }
+
 @media (min-width: 760px) {
     .brand {
         padding: 0 var(--space-9);

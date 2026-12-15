@@ -1,7 +1,7 @@
 // All the words the first screen shows live in this file. No DOM and no network: it turns an
 // Outcome into plain text, so a test can check it and the owner can reword it in one place.
 import type { Outcome } from './classify.ts';
-import type { Classification, Failure, Flag, SourceType } from './source-type.ts';
+import type { Classification, Failure, Flag, Match, SourceType } from './source-type.ts';
 
 export type Answer = {
     readAs?: string; // the "Read as ..." line; absent for refused input and empty input
@@ -14,7 +14,7 @@ export type Answer = {
 export const LOOKING_UP = 'Looking up…';
 
 export const EMPTY_ANSWER: Answer = {
-    lines: ['Paste or type a DOI, an ISBN or a web address first.'],
+    lines: ['Paste or type a DOI, an ISBN, a web address or a title first.'],
     tone: 'failure',
     fieldInvalid: true,
 };
@@ -24,6 +24,17 @@ export const ERROR_ANSWER: Answer = {
     tone: 'failure',
     fieldInvalid: false,
 };
+
+// The words around the list of matches for a title. The screen draws them as they are.
+export const LIST_HEADING = 'Which one is it?';
+export const BOOKS_HEADING = 'Books';
+export const ARTICLES_HEADING = 'Articles and other works';
+export const NO_BOOKS = 'No books matched.';
+export const NO_ARTICLES = 'No articles or other works matched.';
+export const BOOKS_FAILED = 'We could not search for books. Try again in a minute.';
+export const ARTICLES_FAILED = 'We could not search for articles and other works. Try again in a minute.';
+export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
+export const BACK_BUTTON = 'Back to the matches';
 
 // Source type names as they sit in a sentence, with "a" (they all take "a").
 const TYPE_NAME: Record<SourceType, string> = {
@@ -140,16 +151,99 @@ function failureAnswer(outcome: Outcome, failure: Failure): Pick<Answer, 'lines'
     }
 }
 
+// How many matches a title Outcome holds, books and articles together. A failed group counts 0.
+export function matchCount(outcome: Outcome): number {
+    const { books, articles } = outcome.matches ?? {};
+    return (Array.isArray(books) ? books.length : 0) + (Array.isArray(articles) ? articles.length : 0);
+}
+
+// The answer for a title: how many matches, or why there are none.
+function titleAnswer(outcome: Outcome, readAs: string | undefined): Answer {
+    const n = matchCount(outcome);
+    if (n > 0) {
+        return { readAs, tone: 'info', fieldInvalid: false, lines: [`We found ${n} ${n === 1 ? 'match' : 'matches'}. Choose the one you have.`] };
+    }
+    // No matches. If a search failed, we do not know that nothing matches.
+    const { books, articles } = outcome.matches ?? {};
+    if ((books !== undefined && 'failure' in books) || (articles !== undefined && 'failure' in articles)) {
+        return { readAs, tone: 'failure', fieldInvalid: false, lines: ['We could not finish the search. Try again in a minute. Your entry is kept.'] };
+    }
+    return {
+        readAs, tone: 'failure', fieldInvalid: false,
+        heading: 'We could not find that source',
+        lines: ['Nothing matched that title. Check the spelling, or paste its DOI, ISBN or web address instead.'],
+    };
+}
+
+// The answer after the user chooses a match. A match with a DOI is an article or other work;
+// one without is an Open Library book, which is a work, not an edition.
+function chosenAnswer(input: Outcome['input'], chosen: Match): Answer {
+    const readAs = `You chose: ${chosen.title}`;
+    if (chosen.doi !== undefined) {
+        return { readAs, tone: 'info', fieldInvalid: false, lines: resultLines({ input, record: 'doi' }, chosen.result) };
+    }
+    const second = chosen.editions !== undefined && chosen.editions > 1
+        ? `Open Library lists ${chosen.editions} editions of it. To cite the one you used, paste its ISBN.`
+        : 'To cite the edition you used, paste its ISBN.';
+    return { readAs, tone: 'info', fieldInvalid: false, lines: ['We read this as a book.', second] };
+}
+
+// What to call a source on a match's line. A flag that names a kind wins over the type
+// (a dataset must not read "Webpage"). The flags missing here fall back to the type's name.
+const FLAG_KIND: Partial<Record<Flag, string>> = {
+    'preprint': 'Preprint',
+    'thesis': 'Thesis',
+    'standard': 'Standard',
+    'dataset': 'Dataset',
+    'database': 'Database',
+    'software': 'Software',
+    'poster': 'Poster',
+    'presentation': 'Presentation',
+    'reference-entry': 'Reference entry',
+    'container': 'Journal or series',
+    'whole-volume': 'Whole volume',
+    'part': 'Part of a larger work',
+    'ambiguous': 'Text',
+};
+const TYPE_KIND: Record<SourceType, string> = {
+    'article-journal': 'Journal article',
+    'book': 'Book',
+    'chapter': 'Chapter',
+    'paper-conference': 'Conference paper',
+    'report': 'Report',
+    'article-newspaper': 'News story',
+    'webpage': 'Webpage',
+};
+
+// The short line under a match's title, to tell works with the same title apart. Leaves out
+// whatever is missing; gives '' when nothing is known.
+export function matchLine(match: Match): string {
+    // No DOI means an Open Library book: its year is the first publication, not the user's edition.
+    if (match.doi === undefined) {
+        if (match.author === undefined) return match.year === undefined ? '' : `First published ${match.year}`;
+        return match.year === undefined ? match.author : `${match.author}, first published ${match.year}`;
+    }
+
+    const flag = match.result.flag;
+    // Where the kind would mislead ("Webpage" for a grant), leave it out.
+    const kind = flag === 'no-closer-type' || flag === 'unknown-type' ? undefined : (flag && FLAG_KIND[flag]) || TYPE_KIND[match.result.type];
+    const who = [match.author, match.year].filter((part) => part !== undefined).join(', ');
+    const what = [kind, match.container].filter((part) => part !== undefined).join(', ');
+    return [who, what].filter((part) => part !== '').join('. ');
+}
+
 export function describe(outcome: Outcome): Answer {
     const readAs = readAsLine(outcome);
     const result = outcome.result;
+
+    if (outcome.chosen !== undefined) return chosenAnswer(outcome.input, outcome.chosen);
 
     if (result === undefined) {
         switch (outcome.input.kind) {
             case 'pdf':
                 return { readAs, tone: 'failure', fieldInvalid: true, lines: ['We cannot read PDF files yet. Paste the web page the PDF came from.'] };
             case 'title':
-                return { readAs, tone: 'info', fieldInvalid: false, lines: ['We cannot look up titles yet. Paste a DOI, an ISBN or a web address.'] };
+                return titleAnswer(outcome, readAs);
             default: // refused
                 return { tone: 'failure', fieldInvalid: true, lines: [REFUSED] };
         }

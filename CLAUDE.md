@@ -26,6 +26,8 @@ src/
   doi-lookup.ts, isbn-lookup.ts  # Ask doi.org, DataCite, Crossref and Open Library
   doi-type.ts, page-tags.ts      # The source type from a DOI record or a page's tags
   source-type.ts                 # The seven source types (named by their CSL type), flags and levels
+  book-search.ts                 # Title search: Open Library books
+  article-search.ts              # Title search: Crossref articles and other works
 
   # Cloudflare Worker: reads a pasted web page for the classifier
   worker.ts                      # GET /api/read?url=... Sends back the page's tags or a failure, never its text
