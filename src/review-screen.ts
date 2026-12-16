@@ -57,7 +57,10 @@ function showView(): void {
     findView.hidden = review;
     reviewView.hidden = !review;
     document.title = review ? REVIEW_PAGE_TITLE : findTitle;
-    (review ? reviewView : findView).querySelector('h1')?.focus();
+    // The cursor goes to the view's heading, or on Find to the chosen match, so Back lands where the user was.
+    const chosenMatch = review ? null : findView.querySelector<HTMLElement>('[aria-current="true"]');
+    const heading = (review ? reviewView : findView).querySelector('h1');
+    (chosenMatch ?? heading)?.focus();
 }
 
 // Setting the hash fires no event when it is already "#review", so show the view here too.
