@@ -7,12 +7,14 @@ import { createEngine } from './engine.ts';
 import type { RenderEngine } from './engine.ts';
 import { missingDetails } from './missing-details.ts';
 import { readAuthors } from './author-names.ts';
-import { referenceHtml } from './reference.ts';
+import { renderReference, fillGaps } from './reference.ts';
+import type { Reference } from './reference.ts';
+import { copyReference } from './copy-reference.ts';
 import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
     LABELS, HINTS, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
-    GAP_WORDS, gapName, organisationNote,
+    GAP_WORDS, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
 
@@ -97,6 +99,7 @@ function loadEngine(): Promise<RenderEngine> {
     return engineLoad;
 }
 
+type GapInfo = { name: DetailName; words: string }; // the detail whose field a Gap goes to, and the words it shows
 type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; tag: HTMLElement };
 
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
@@ -120,9 +123,27 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     const caption = document.createElement('p');
     caption.className = 'hint';
     caption.textContent = STYLE_NAME;
-    const reference = document.createElement('div');
-    reference.textContent = PREVIEW_LOADING;
-    preview.append(previewHeading, caption, reference);
+    const referenceBox = document.createElement('div');
+    referenceBox.textContent = PREVIEW_LOADING;
+
+    // Below the reference box, because drawPreview replaces the box's children. The caveat and the status
+    // line stay in the page, empty when unused: an empty paragraph takes no room, and a live region must stay in the tree.
+    const copyButton = document.createElement('button');
+    copyButton.type = 'button';
+    copyButton.hidden = true; // nothing to copy until a drawing succeeds
+    copyButton.textContent = COPY_BUTTON;
+    copyButton.className = 'copy-button';
+    copyButton.setAttribute('aria-describedby', 'review-copy-caveat');
+    const caveat = document.createElement('p');
+    caveat.id = 'review-copy-caveat';
+    const copyStatus = document.createElement('p');
+    copyStatus.className = 'hint';
+    copyStatus.setAttribute('role', 'status');
+    preview.append(previewHeading, caption, referenceBox, copyButton, caveat, copyStatus);
+
+    // The last reference drawn, with its Gaps filled in and how many there were. It is made in the same
+    // step that redraws the box, so the click can write it at once: Safari may refuse a write that comes after other waiting.
+    let copyable: (Reference & { gaps: number }) | undefined;
 
     // A live region for the count. It is never display: none, or screen readers would not announce it.
     const count = document.createElement('p');
@@ -205,16 +226,13 @@ export function openReview(answer: Answer, lookedUp: Details): void {
 
     // Copies the reference's nodes into the preview. Text goes in as text, I, B, SUP and SUB as new
     // elements without attributes, and any other element as its contents only. A marker becomes a Gap.
-    function copyNodes(parent: Node, missing: RequiredDetail[]): Node[] {
+    function copyNodes(parent: Node, gaps: GapInfo[]): Node[] {
         return [...parent.childNodes].flatMap((node): Node[] => {
             if (node.nodeType === Node.TEXT_NODE) {
                 // Splitting on a pattern with a group puts the markers' numbers at the odd places.
                 return (node.textContent ?? '').split(/⟦(\d+)⟧/).flatMap((part, i): Node[] => {
                     if (i % 2 === 0) return [document.createTextNode(part)];
-                    const entry = missing[Number(part) - 1];
-                    if (entry === undefined) return [document.createTextNode(`⟦${part}⟧`)]; // not a marker of ours
-                    const name = Array.isArray(entry) ? entry[0] as DetailName : entry;
-                    const words = GAP_WORDS[name] ?? name;
+                    const { name, words } = gaps[Number(part) - 1]; // typed brackets were stripped, so every marker has its gap
                     const gap = document.createElement('button');
                     gap.type = 'button';
                     gap.className = 'gap';
@@ -228,7 +246,7 @@ export function openReview(answer: Answer, lookedUp: Details): void {
                 });
             }
             if (!(node instanceof Element)) return [];
-            const children = copyNodes(node, missing);
+            const children = copyNodes(node, gaps);
             if (!['I', 'B', 'SUP', 'SUB'].includes(node.tagName)) return children;
             const copy = document.createElement(node.tagName.toLowerCase());
             copy.append(...children);
@@ -240,14 +258,32 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     async function drawPreview(now: Details, missing: RequiredDetail[]): Promise<void> {
         try {
             const engine = await loadEngine();
-            const parsed = new DOMParser().parseFromString(referenceHtml(engine, now, RMIT_ARTICLE), 'text/html');
-            reference.replaceChildren(...copyNodes(parsed.body, missing));
-            reference.className = 'reference'; // only the reference itself is set in the serif
+            const reference = renderReference(engine, now, RMIT_ARTICLE);
+            const parsed = new DOMParser().parseFromString(reference.html, 'text/html');
+            // One Gap per missing entry, in order. A group such as page and number shows its first detail.
+            const gaps = missing.map((entry): GapInfo => {
+                const name = Array.isArray(entry) ? entry[0] : entry;
+                return { name, words: GAP_WORDS[name] ?? name };
+            });
+            const words = gaps.map((gap) => gap.words);
+            referenceBox.replaceChildren(...copyNodes(parsed.body, gaps));
+            referenceBox.className = 'reference'; // only the reference itself is set in the serif
+
+            // A reference that changed makes the last "Copied" out of date. This runs on every change, even when it did not.
+            const filled = fillGaps(reference, words);
+            if (filled.html !== copyable?.html) copyStatus.textContent = '';
+            copyable = { ...filled, gaps: words.length };
+            copyButton.hidden = false;
+            caveat.textContent = copyCaveat(words);
         } catch (error) {
             console.error('Error while drawing the reference:', error);
             engineLoad = undefined;
-            reference.className = '';
-            reference.replaceChildren(PREVIEW_FAILED);
+            referenceBox.className = '';
+            referenceBox.replaceChildren(PREVIEW_FAILED);
+            copyable = undefined;
+            copyButton.hidden = true;
+            caveat.textContent = '';
+            copyStatus.textContent = '';
         }
     }
 
@@ -284,6 +320,14 @@ export function openReview(answer: Answer, lookedUp: Details): void {
         drawPreview(now, missing);
     }
     refresh();
+
+    copyButton.addEventListener('click', async () => {
+        const copied = copyable;
+        if (copied === undefined) return;
+        copyStatus.textContent = ''; // empty, then fill, so a second copy is announced again
+        const ok = await copyReference(copied.html, copied.text); // the first thing awaited
+        copyStatus.textContent = ok ? copiedLine(copied.gaps) : COPY_FAILED;
+    });
     // One listener for every field. Assigning replaces the last review's, so they never pile up.
     reviewView.onchange = refresh;
 

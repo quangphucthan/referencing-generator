@@ -111,6 +111,23 @@ export function organisationNote(names: string[]): string {
     return `Read as ${read}: ${names.join('; ')}. For a person, put the family name first, then a comma.`;
 }
 
+export const COPY_BUTTON = 'Copy reference';
+export const COPY_FAILED = 'We could not copy it. Select the reference and copy it yourself.';
+
+// Says which words stand in the copy for the missing details, in the order of the Gaps.
+export function copyCaveat(words: string[]): string {
+    if (words.length === 0) return '';
+    const list = new Intl.ListFormat('en-AU').format(words.map((word) => `[${word}]`));
+    if (words.length === 1) return `The copy says ${list} where a detail is missing. Replace it before you use it.`;
+    return `The copy says ${list} where details are missing. Replace them before you use it.`;
+}
+
+// What the status line says after a copy: n is the number of Gaps in what was copied.
+export function copiedLine(n: number): string {
+    const missing = n === 0 ? '' : `, with ${n} ${n === 1 ? 'detail' : 'details'} missing`;
+    return `Copied${missing}. A plain text box will drop the italics.`;
+}
+
 // Source type names as they sit in a sentence, with "a" (they all take "a").
 const TYPE_NAME: Record<SourceType, string> = {
     'article-journal': 'a journal article',
