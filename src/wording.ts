@@ -324,6 +324,14 @@ export function matchLine(match: Match): string {
     return [who, what].filter((part) => part !== '').join('. ');
 }
 
+// The words under a match whose lookup failed, when the user chose it.
+export function choiceFailed(failure: Failure): string {
+    if (failure === 'busy') return 'The lookup service is busy. Choose this again in a minute.';
+    if (failure === 'timeout') return 'This took too long to look up. Choose it again to retry.';
+    if (failure === 'not-found') return 'We could not find the details of this one. Choose another match, or paste its DOI.';
+    return 'We could not reach the lookup service. Choose this again in a minute.';
+}
+
 export function describe(outcome: Outcome): Answer {
     const readAs = readAsLine(outcome);
     const result = outcome.result;

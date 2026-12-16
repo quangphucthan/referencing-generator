@@ -95,6 +95,7 @@ input[aria-invalid="true"] {
     padding: 0 calc(var(--space-3) - 1px);
 }
 
+h1:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 button:focus-visible {
@@ -167,6 +168,8 @@ button {
     line-height: 20px;
 }
 #matches h3 + p { margin-top: 0; }
+/* A note sits close under its button. */
+#matches li p { margin: var(--space-1) 0 0; }
 
 #matches ul {
     display: flex;
@@ -194,6 +197,8 @@ button {
 .back-button, .review-button { width: auto; font-weight: 600; }
 .match-title { display: block; font-weight: 600; }
 .match-detail { display: block; color: var(--ink-3); font-size: 14px; line-height: 20px; }
+/* A border, not a shadow, so it survives forced colours. The padding keeps the text where it was. */
+.match-button[aria-current="true"] { border-left-width: 3px; padding-left: calc(var(--space-3) - 2px); border-left-color: var(--ink); }
 
 /* The Review view. */
 #review-view { min-width: 0; overflow-wrap: anywhere; }

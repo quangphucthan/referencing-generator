@@ -99,8 +99,12 @@ export function detailsFromRecord(record: unknown, doi: string): Details {
 }
 
 // A journal article with no flag (a preprint is flagged) gets its details from the record.
+export function givesDetails(result: Classification): boolean {
+    return result.type === 'article-journal' && result.flag === undefined;
+}
+
 function withDetails(result: Classification, record: unknown, doi: string): LookupResult {
-    return result.type === 'article-journal' && result.flag === undefined ? { ...result, details: detailsFromRecord(record, doi) } : result;
+    return givesDetails(result) ? { ...result, details: detailsFromRecord(record, doi) } : result;
 }
 
 const unavailable: LookupResult = { failure: 'unavailable' };

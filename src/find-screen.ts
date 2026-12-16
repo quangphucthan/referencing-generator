@@ -5,9 +5,11 @@ import type { Outcome } from './classify.ts';
 import {
     describe, matchCount, matchLine, EMPTY_ANSWER, ERROR_ANSWER, LOOKING_UP,
     LIST_HEADING, BOOKS_HEADING, ARTICLES_HEADING, NO_BOOKS, NO_ARTICLES, BOOKS_FAILED, ARTICLES_FAILED, NOT_HERE, BACK_BUTTON, REVIEW_BUTTON,
+    choiceFailed,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
 import { closeReview, drawAnswer, goToReview, openReview } from './review-screen.ts';
+import { lookupDoi, givesDetails } from './doi-lookup.ts';
 import type { Details } from './details.ts';
 import type { Match, SearchResult } from './source-type.ts';
 
@@ -27,8 +29,8 @@ type State =
     | { kind: 'looking' }
     // `details` is set after a lookup that gave a journal article: Find then offers the Review view.
     | { kind: 'answer'; answer: Answer; details?: Details }
-    // The list of matches for a title. After "Back", `focus` is the match the user had chosen.
-    | { kind: 'list'; outcome: Outcome; focus?: Match }
+    // The list of matches for a title. `focus` is the chosen match, and `note` is the words shown under it.
+    | { kind: 'list'; outcome: Outcome; focus?: Match; note?: string }
     // One match chosen. `outcome` still holds the whole list, so "Back" needs no new search.
     | { kind: 'chosen'; outcome: Outcome; match: Match };
 
@@ -63,14 +65,26 @@ function drawGroup(state: Extract<State, { kind: 'list' }>, heading: string, fou
             detail.textContent = line;
             button.append(detail);
         }
-        button.addEventListener('click', () => render({ kind: 'chosen', outcome: state.outcome, match }));
-        if (state.focus === match) focusTarget = button;
+        button.addEventListener('click', () => choose(state.outcome, match));
         const li = document.createElement('li');
         li.append(button);
+        if (state.focus === match) {
+            focusTarget = button;
+            button.setAttribute('aria-current', 'true');
+            if (state.note !== undefined) {
+                // Only the chosen match has a note, so one id is enough.
+                const note = document.createElement('p');
+                note.id = 'match-note';
+                note.textContent = state.note;
+                button.setAttribute('aria-describedby', 'match-note');
+                li.append(note);
+            }
+        }
         ul.append(li);
     }
     matchesRegion.append(ul);
-    focusTarget?.focus(); // focus() only works once the button is on the page
+    // focus() only works once the button is on the page. Not while the user types in the box.
+    if (document.activeElement !== input) focusTarget?.focus();
 }
 
 // Draws a state. It touches only the two regions under the button and two attributes on the input, so
@@ -143,10 +157,49 @@ function render(state: State): void {
 
 // Counts the lookups started. A title search can take 10 seconds, so the user may start another
 // meanwhile; the older one must not draw over the newer. Each lookup remembers its number and
-// stops if the counter has moved on. Choosing a match and going back use no network and are
-// instant, and while a lookup runs "Looking up..." has cleared #matches, so no match button or
-// Back button exists then: they need no check and never touch the counter.
+// stops if the counter has moved on. Choosing an article match starts a lookup too, so `choose`
+// takes its own number from the counter, like `onSubmit`. Going Back from the "You chose" page
+// uses no network and never touches the counter.
 let latest = 0;
+
+// The match whose review is open, so choosing it again goes back to its edits.
+let reviewed: Match | undefined;
+
+async function choose(outcome: Outcome, match: Match): Promise<void> {
+    if (reviewed === match) {
+        goToReview();
+        return;
+    }
+
+    const mine = ++latest;
+
+    if (match.doi === undefined || !givesDetails(match.result)) {
+        render({ kind: 'chosen', outcome, match });
+        return;
+    }
+
+    closeReview();
+    reviewed = undefined;
+    render({ kind: 'list', outcome, focus: match, note: LOOKING_UP });
+
+    const result = await lookupDoi(match.doi);
+
+    if (mine !== latest) return;
+
+    if ('failure' in result) {
+        render({ kind: 'list', outcome, focus: match, note: choiceFailed(result.failure) });
+        return;
+    }
+
+    if (result.details === undefined) {
+        render({ kind: 'chosen', outcome, match });
+        return;
+    }
+
+    render({ kind: 'list', outcome, focus: match });
+    openReview(describe({ input: outcome.input, chosen: match }), result.details);
+    reviewed = match;
+}
 
 // Runs when the form is submitted (the button, or Enter in the box).
 // `async` lets us use `await` to wait for the lookup without freezing the page.

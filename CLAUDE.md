@@ -16,7 +16,7 @@ public/                          # Served to the browser
   csl/                           # CSL styles and locales. A patched style says so in a comment at the top
 src/
   # The page
-  find-screen.ts                 # Handles the "Look up" click and draws the answer
+  find-screen.ts                 # Handles the "Look up" click and choosing a match, and draws the answer
   review-screen.ts               # "Review details": a journal article's details in editable fields, how the reference reads, and Copy
   copy-reference.ts              # Puts the reference on the clipboard, as rich and plain text
   wording.ts                     # Every answer, label and error message the page shows
