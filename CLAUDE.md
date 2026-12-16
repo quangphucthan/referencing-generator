@@ -17,7 +17,8 @@ public/                          # Served to the browser
 src/
   # The page
   find-screen.ts                 # Handles the "Look up" click and draws the answer
-  review-screen.ts               # "Review details": a journal article's details in editable fields, and how the reference reads
+  review-screen.ts               # "Review details": a journal article's details in editable fields, how the reference reads, and Copy
+  copy-reference.ts              # Puts the reference on the clipboard, as rich and plain text
   wording.ts                     # Every answer, label and error message the page shows
 
   # Details: what a source has, and what the style still needs
@@ -43,7 +44,7 @@ src/
 
   # Formatting engine
   engine.ts                      # Wraps citeproc: one engine per style, renders reference lists
-  reference.ts                   # From the details to one reference, with a marker for each missing detail
+  reference.ts                   # From the details to one reference, as HTML and plain text, with a marker for each missing detail
   citeproc.d.ts                  # Hand-written types for the citeproc calls used (citeproc ships none)
 wrangler.jsonc                   # Cloudflare settings: the Worker, the public/ folder and the build command
 README.md
