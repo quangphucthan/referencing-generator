@@ -1,6 +1,7 @@
 // All the words the first screen shows live in this file. No DOM and no network: it turns an
 // Outcome into plain text, so a test can check it and the owner can reword it in one place.
 import type { Outcome } from './classify.ts';
+import type { DetailName } from './details.ts';
 import type { Classification, Failure, Flag, Match, SourceType } from './source-type.ts';
 
 export type Answer = {
@@ -35,6 +36,54 @@ export const BOOKS_FAILED = 'We could not search for books. Try again in a minut
 export const ARTICLES_FAILED = 'We could not search for articles and other works. Try again in a minute.';
 export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
 export const BACK_BUTTON = 'Back to the matches';
+
+// The Review view: the details of a journal article in fields the user can correct.
+export const REVIEW_HEADING = 'Review details';
+export const REVIEW_BUTTON = 'Review details';
+export const REVIEW_PAGE_TITLE = 'Review details - Referencing Generator';
+export const REVIEW_INTRO = 'Compare each detail with the source itself. Looked up means it came from the lookup, and the lookup can be wrong.';
+export const GROUP_FILL_IN = 'Fill in or leave open';
+export const GROUP_CHECK = 'Check these';
+export const BACK_TO_FIND = 'Back to Find a source';
+export const NO_YEAR_NOTE = 'RMIT Harvard writes n.d. when there is no year.';
+
+export const LABELS: Record<DetailName, string> = {
+    'author': 'Authors',
+    'issued': 'Year',
+    'title': 'Title',
+    'container-title': 'Journal',
+    'volume': 'Volume',
+    'issue': 'Issue',
+    'page': 'Pages',
+    'number': 'Article number',
+    'DOI': 'DOI',
+    'publisher': 'Website name',
+    'URL': 'URL',
+    'accessed': 'Date you accessed it',
+};
+
+export const HINTS: Partial<Record<DetailName, string>> = {
+    'author': 'Family name, a comma, then given names. Put a semicolon between authors, and double quotes round an organisation with a comma in its name.',
+    'number': 'Some journals use one instead of pages, such as e1042. Only one of the two is needed.',
+    'URL': 'The web address where you read the article.',
+    'accessed': 'Day, month and year.',
+};
+
+// The small tag by a field. Missing wins. A field that is empty but not missing has no tag. Spaces and
+// line breaks don't count when comparing with the looked-up text, but capitals do.
+const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
+export function fieldTag(value: string, lookedUp: string | undefined, missing: boolean): string {
+    if (missing) return 'Missing';
+    if (squash(value) === '') return '';
+    return lookedUp !== undefined && squash(value) === squash(lookedUp) ? 'Looked up' : 'Typed';
+}
+
+// The count above the fields.
+export function missingLine(n: number): string {
+    const style = 'RMIT Harvard (Easy Cite)';
+    if (n === 0) return `Nothing is missing for ${style}.`;
+    return `${n} ${n === 1 ? 'detail' : 'details'} missing for ${style}.`;
+}
 
 // Source type names as they sit in a sentence, with "a" (they all take "a").
 const TYPE_NAME: Record<SourceType, string> = {

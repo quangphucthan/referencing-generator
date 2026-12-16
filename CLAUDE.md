@@ -12,18 +12,23 @@ A website that formats references (citations) in APA 7, Cite Them Right Harvard,
 docs/
   referencing-styles.md          # The spec: formatting rules for each style, with six sample sources
 public/                          # Served to the browser
-  index.html, style.css          # The "Find a source" page
+  index.html, style.css          # The page, with two views: "Find a source" and "Review details"
   csl/                           # CSL styles and locales. A patched style says so in a comment at the top
 src/
   # The page
   find-screen.ts                 # Handles the "Look up" click and draws the answer
-  wording.ts                     # Every answer and error message the page shows
+  review-screen.ts               # "Review details": a journal article's details in editable fields
+  wording.ts                     # Every answer, label and error message the page shows
+
+  # Details: what a source has, and what the style still needs
+  details.ts                     # The details, and RMIT Harvard's list for a journal article
+  missing-details.ts             # Which required details are missing
 
   # Link classifier: from pasted text to a source type, or a failure
   classify.ts                    # Start here: ties the files below together
   read-input.ts, isbn.ts         # What was pasted (DOI, ISBN, web address, title)
   book-site.ts                   # Open Library and Google Books addresses are books
-  doi-lookup.ts, isbn-lookup.ts  # Ask doi.org, DataCite, Crossref and Open Library
+  doi-lookup.ts, isbn-lookup.ts  # Ask doi.org, DataCite, Crossref and Open Library. A DOI also gives an article's details
   doi-type.ts, page-tags.ts      # The source type from a DOI record or a page's tags
   source-type.ts                 # The seven source types (named by their CSL type), flags and levels
   book-search.ts                 # Title search: Open Library books
