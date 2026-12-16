@@ -43,10 +43,12 @@ body {
 }
 
 main {
-    max-width: 496px;
     min-width: 0;
     margin: var(--space-5);
 }
+
+/* Find and Review keep this width. Review's two columns lift it from 1200 px (see the end of this file). */
+#find-view, #review-view { max-width: 496px; }
 
 h1 {
     margin: 0 0 var(--space-5);
@@ -204,8 +206,35 @@ button {
     line-height: 24px;
     font-weight: 600;
 }
-#review-view > p { margin: var(--space-4) 0 0; }
+#review-view .review-form > p { margin: var(--space-4) 0 0; }
 #review-view > .back-button { margin-top: var(--space-5); }
+
+/* The reference is set in a serif, so it reads as the citation and not as the page's own words. */
+.reference {
+    margin-top: var(--space-2);
+    font: 20px/30px ui-serif, Georgia, serif;
+    overflow-wrap: anywhere;
+}
+
+/* A Gap is a button inside the line of text, so it must not take the full-width ink look of the others. */
+.gap {
+    width: auto;
+    min-height: 0;
+    padding: 0 var(--space-1);
+    border: 1.5px dashed var(--check);
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+    line-height: 22px; /* shorter than the 30px line, so boxes on two lines don't touch */
+}
+/* line-height 0 keeps the raised number from stretching the 30px lines. */
+.gap-number {
+    position: relative;
+    top: -0.4em;
+    margin-left: 2px;
+    font-size: 12px;
+    line-height: 0;
+}
 
 .review-field { min-width: 0; margin-bottom: var(--space-4); }
 .review-field .hint { margin-top: var(--space-1); }
@@ -239,6 +268,20 @@ textarea {
 
 .short-fields { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
 .short-fields .review-field { flex: 1 1 140px; min-width: 0; }
+
+@media (min-width: 1200px) {
+    /* :not([hidden]), or this display would beat the hidden attribute. */
+    #review-view:not([hidden]) {
+        display: grid;
+        grid-template-columns: 496px 1fr;
+        gap: 0 var(--space-8);
+        max-width: none;
+    }
+    .review-form { grid-column: 1; grid-row: 1; }
+    #review-view > .back-button { grid-column: 1; grid-row: 2; justify-self: start; }
+    .preview { grid-column: 2; grid-row: 1 / 3; max-width: 496px; position: sticky; top: var(--space-5); align-self: start; }
+    #review-view .preview h2 { margin-top: 0; }
+}
 
 @media (min-width: 760px) {
     .brand {

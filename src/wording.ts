@@ -38,6 +38,7 @@ export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
 export const BACK_BUTTON = 'Back to the matches';
 
 // The Review view: the details of a journal article in fields the user can correct.
+export const STYLE_NAME = 'RMIT Harvard (Easy Cite)';
 export const REVIEW_HEADING = 'Review details';
 export const REVIEW_BUTTON = 'Review details';
 export const REVIEW_PAGE_TITLE = 'Review details - Referencing Generator';
@@ -45,6 +46,9 @@ export const REVIEW_INTRO = 'Compare each detail with the source itself. Looked 
 export const GROUP_FILL_IN = 'Fill in or leave open';
 export const GROUP_CHECK = 'Check these';
 export const BACK_TO_FIND = 'Back to Find a source';
+export const PREVIEW_HEADING = 'How it reads now';
+export const PREVIEW_LOADING = 'Loading the RMIT Harvard rules…';
+export const PREVIEW_FAILED = 'We could not show the reference. Your details are kept. Change any detail to try again.';
 export const NO_YEAR_NOTE = 'RMIT Harvard writes n.d. when there is no year.';
 
 export const LABELS: Record<DetailName, string> = {
@@ -80,9 +84,31 @@ export function fieldTag(value: string, lookedUp: string | undefined, missing: b
 
 // The count above the fields.
 export function missingLine(n: number): string {
-    const style = 'RMIT Harvard (Easy Cite)';
-    if (n === 0) return `Nothing is missing for ${style}.`;
-    return `${n} ${n === 1 ? 'detail' : 'details'} missing for ${style}.`;
+    if (n === 0) return `Nothing is missing for ${STYLE_NAME}.`;
+    return `${n} ${n === 1 ? 'detail' : 'details'} missing for ${STYLE_NAME}.`;
+}
+
+// What a Gap in the reference says, by the first detail of the missing entry. Details with no words here never show a Gap.
+export const GAP_WORDS: Partial<Record<DetailName, string>> = {
+    author: 'Authors',
+    title: 'Title',
+    'container-title': 'Journal',
+    volume: 'Volume',
+    page: 'Pages',
+    publisher: 'Site name', // RMIT prints "website" after it
+    accessed: 'Day Month Year',
+    URL: 'URL',
+};
+
+// The Gap's accessible name: n is its place in the list of missing details.
+export function gapName(words: string, n: number): string {
+    return `${words}. Missing detail ${n}. Go to the field.`;
+}
+
+// Names the Authors field read as organisations, so a person typed the wrong way round is noticed.
+export function organisationNote(names: string[]): string {
+    const read = names.length === 1 ? 'an organisation' : 'organisations';
+    return `Read as ${read}: ${names.join('; ')}. For a person, put the family name first, then a comma.`;
 }
 
 // Source type names as they sit in a sentence, with "a" (they all take "a").

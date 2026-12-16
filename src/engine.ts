@@ -31,6 +31,8 @@ export function createEngine(styleXml: string, locales: Record<string, string>) 
     return {
         renderBibliography(newItems: CslItem[]): Entry[] {
             items = new Map(newItems.map((item) => [item.id, item]));
+            // citeproc remembers an item by its id, so without this an edited item would keep its old text.
+            engine.updateItems([]);
             engine.updateItems(newItems.map((item) => item.id));
             engine.setOutputFormat('text');
             const [meta, text] = engine.makeBibliography();
@@ -44,3 +46,5 @@ export function createEngine(styleXml: string, locales: Record<string, string>) 
         },
     };
 }
+
+export type RenderEngine = ReturnType<typeof createEngine>;
