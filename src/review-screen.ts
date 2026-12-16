@@ -2,11 +2,17 @@
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
 import { RMIT_ARTICLE } from './details.ts';
-import type { DetailName, Details } from './details.ts';
+import type { DetailName, Details, RequiredDetail } from './details.ts';
+import { createEngine } from './engine.ts';
+import type { RenderEngine } from './engine.ts';
 import { missingDetails } from './missing-details.ts';
+import { readAuthors } from './author-names.ts';
+import { referenceHtml } from './reference.ts';
+import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
-    LABELS, HINTS, NO_YEAR_NOTE, BACK_TO_FIND,
+    LABELS, HINTS, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
+    GAP_WORDS, gapName, organisationNote,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
 
@@ -69,15 +75,32 @@ if (location.hash !== '') history.replaceState(null, '', location.pathname + loc
 addEventListener('hashchange', showView);
 
 // The order of the fields. The last three are only needed when the article has no DOI.
-const ORDER: DetailName[] = ['author', 'issued', 'title', 'container-title', 'volume', 'issue', 'page', 'number', 'DOI', 'publisher', 'URL', 'accessed'];
-const EXTRA: DetailName[] = ['publisher', 'URL', 'accessed'];
+// They run in the order RMIT prints them, so the Gap numbers go left to right along the reference.
+const ORDER: DetailName[] = ['author', 'issued', 'title', 'container-title', 'volume', 'issue', 'page', 'number', 'DOI', 'publisher', 'accessed', 'URL'];
+const EXTRA: DetailName[] = ['publisher', 'accessed', 'URL'];
 const SHORT: DetailName[] = ['volume', 'issue', 'page'];
 const TALL: Partial<Record<DetailName, number>> = { author: 3, title: 2 }; // these two are textareas, with this many rows
+
+// The engine is loaded once and kept, so the style files are fetched the first time Review opens.
+// A failed load is forgotten (see drawPreview), so the next change to a field tries again.
+let engineLoad: Promise<RenderEngine> | undefined;
+
+async function fetchText(file: string): Promise<string> {
+    const response = await fetch(`/csl/${file}`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return response.text();
+}
+
+function loadEngine(): Promise<RenderEngine> {
+    engineLoad ??= Promise.all([fetchText('rmit-harvard.csl'), fetchText('locales-en-GB.xml'), fetchText('locales-en-US.xml')])
+        .then(([style, enGB, enUS]) => createEngine(style, { 'en-GB': enGB, 'en-US': enUS }));
+    return engineLoad;
+}
 
 type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; tag: HTMLElement };
 
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
-// because the fields stay in the page. After this, only the tags, the note, the count and the extra rows change.
+// because the fields stay in the page. After this, only the tags, the notes, the count, the extra rows and the preview change.
 export function openReview(answer: Answer, lookedUp: Details): void {
     reviewView.replaceChildren();
 
@@ -89,6 +112,18 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     const intro = document.createElement('p');
     intro.textContent = REVIEW_INTRO;
 
+    // "How it reads now". It is built before the first refresh, which starts drawing the reference.
+    const preview = document.createElement('section');
+    preview.className = 'preview';
+    const previewHeading = document.createElement('h2');
+    previewHeading.textContent = PREVIEW_HEADING;
+    const caption = document.createElement('p');
+    caption.className = 'hint';
+    caption.textContent = STYLE_NAME;
+    const reference = document.createElement('div');
+    reference.textContent = PREVIEW_LOADING;
+    preview.append(previewHeading, caption, reference);
+
     // A live region for the count. It is never display: none, or screen readers would not announce it.
     const count = document.createElement('p');
     count.setAttribute('role', 'status');
@@ -99,6 +134,7 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     const check = document.createElement('section');
     const fields = new Map<DetailName, Field>();
     let yearNote: HTMLElement | undefined;
+    let authorNote: HTMLElement | undefined;
     let shortFields: HTMLElement | undefined;
 
     for (const name of ORDER) {
@@ -143,6 +179,13 @@ export function openReview(answer: Answer, lookedUp: Details): void {
             row.append(yearNote);
             described.push(yearNote.id);
         }
+        if (name === 'author') {
+            authorNote = document.createElement('p');
+            authorNote.className = 'hint';
+            authorNote.id = 'review-author-note';
+            row.append(authorNote);
+            described.push(authorNote.id);
+        }
         input.setAttribute('aria-describedby', described.join(' '));
         row.append(input);
         fields.set(name, { input, row, tag });
@@ -160,24 +203,85 @@ export function openReview(answer: Answer, lookedUp: Details): void {
         }
     }
 
+    // Copies the reference's nodes into the preview. Text goes in as text, I, B, SUP and SUB as new
+    // elements without attributes, and any other element as its contents only. A marker becomes a Gap.
+    function copyNodes(parent: Node, missing: RequiredDetail[]): Node[] {
+        return [...parent.childNodes].flatMap((node): Node[] => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                // Splitting on a pattern with a group puts the markers' numbers at the odd places.
+                return (node.textContent ?? '').split(/⟦(\d+)⟧/).flatMap((part, i): Node[] => {
+                    if (i % 2 === 0) return [document.createTextNode(part)];
+                    const entry = missing[Number(part) - 1];
+                    if (entry === undefined) return [document.createTextNode(`⟦${part}⟧`)]; // not a marker of ours
+                    const name = Array.isArray(entry) ? entry[0] as DetailName : entry;
+                    const words = GAP_WORDS[name] ?? name;
+                    const gap = document.createElement('button');
+                    gap.type = 'button';
+                    gap.className = 'gap';
+                    gap.setAttribute('aria-label', gapName(words, Number(part)));
+                    const number = document.createElement('span');
+                    number.className = 'gap-number';
+                    number.textContent = part;
+                    gap.append(words, number);
+                    gap.addEventListener('click', () => fields.get(name)?.input.focus());
+                    return [gap];
+                });
+            }
+            if (!(node instanceof Element)) return [];
+            const children = copyNodes(node, missing);
+            if (!['I', 'B', 'SUP', 'SUB'].includes(node.tagName)) return children;
+            const copy = document.createElement(node.tagName.toLowerCase());
+            copy.append(...children);
+            return [copy];
+        });
+    }
+
+    // DOMParser runs no scripts and loads no images. Any error leaves the fields working.
+    async function drawPreview(now: Details, missing: RequiredDetail[]): Promise<void> {
+        try {
+            const engine = await loadEngine();
+            const parsed = new DOMParser().parseFromString(referenceHtml(engine, now, RMIT_ARTICLE), 'text/html');
+            reference.replaceChildren(...copyNodes(parsed.body, missing));
+            reference.className = 'reference'; // only the reference itself is set in the serif
+        } catch (error) {
+            console.error('Error while drawing the reference:', error);
+            engineLoad = undefined;
+            reference.className = '';
+            reference.replaceChildren(PREVIEW_FAILED);
+        }
+    }
+
     // Reads every field, asks which details are missing now, and updates the words around the fields.
     function refresh(): void {
         const now: Details = {};
         for (const [name, field] of fields) now[name] = field.input.value.trim(); // only spaces is empty
+        if (readAuthors(now.author ?? '').length === 0) now.author = ''; // a lone ";" holds no name
         const missing = missingDetails(now, RMIT_ARTICLE);
         const missingNames = missing.flat();
 
         for (const [name, field] of fields) {
-            const tag = fieldTag(now[name] ?? '', lookedUp[name], missingNames.includes(name));
+            const isMissing = missingNames.includes(name);
+            const tag = fieldTag(now[name] ?? '', lookedUp[name], isMissing);
             field.row.dataset.tag = tag;
-            field.tag.textContent = tag;
+            // A missing detail's tag carries its Gap's number. Pages and Article number share one.
+            const gapNumber = missing.findIndex((entry) => [entry].flat().includes(name)) + 1;
+            field.tag.textContent = isMissing ? `${gapNumber} ${tag}` : tag;
             // The extra rows show only while missing or filled in, so clearing the DOI shows them below everything else.
             if (EXTRA.includes(name)) field.row.hidden = tag === '';
         }
         if (yearNote) yearNote.textContent = now.issued === '' ? NO_YEAR_NOTE : '';
 
+        // Names read as organisations, except the ones the lookup itself gave as organisations.
+        const organisations = (text: string) => readAuthors(text).flatMap((name) => 'literal' in name ? [name.literal] : []);
+        const looked = organisations(lookedUp.author ?? '');
+        const typedOrganisations = organisations(now.author ?? '').filter((name) => !looked.includes(name));
+        if (authorNote) authorNote.textContent = typedOrganisations.length === 0 ? '' : organisationNote(typedOrganisations);
+
         const line = missingLine(missing.length);
         if (count.textContent !== line) count.textContent = line;
+
+        // Not awaited: the tags and the count never wait for the network. drawPreview catches its own errors.
+        drawPreview(now, missing);
     }
     refresh();
     // One listener for every field. Assigning replaces the last review's, so they never pile up.
@@ -198,7 +302,11 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     back.textContent = BACK_TO_FIND;
     back.addEventListener('click', () => history.back());
 
-    reviewView.append(h1, answerRegion, intro, count, ...parts, back);
+    // The form column is one block, so from 1200 px wide the preview can sit beside it.
+    const form = document.createElement('div');
+    form.className = 'review-form';
+    form.append(h1, answerRegion, intro, count, ...parts);
+    reviewView.append(form, preview, back);
     isOpen = true;
     goToReview();
 }

@@ -13,7 +13,7 @@ export type Details = Partial<Record<DetailName, string>>;
 export type RequiredDetail = DetailName | DetailName[];
 
 export type Needs = {
-    required: RequiredDetail[];
+    required: RequiredDetail[]; // in the order the style prints them, because gaps are numbered in this order
     usedWhenPresent: DetailName[]; // printed when the source has it, never missing
     notRequiredWhen: Partial<Record<DetailName, DetailName>>; // URL: 'DOI' means no URL is needed when there is a DOI
     statedAbsence: Partial<Record<DetailName, string>>; // what the style prints when the detail is absent, so it is not missing
@@ -21,7 +21,7 @@ export type Needs = {
 
 // RMIT Harvard (Easy Cite), a journal article read online. From RMIT's own guide, read 2026-11-27.
 export const RMIT_ARTICLE: Needs = {
-    required: ['author', 'issued', 'title', 'container-title', 'volume', ['page', 'number'], 'publisher', 'URL', 'accessed'],
+    required: ['author', 'issued', 'title', 'container-title', 'volume', ['page', 'number'], 'publisher', 'accessed', 'URL'],
     usedWhenPresent: ['issue', 'DOI'],
     notRequiredWhen: { publisher: 'DOI', URL: 'DOI', accessed: 'DOI' },
     statedAbsence: { issued: 'n.d.' },

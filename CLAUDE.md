@@ -17,12 +17,13 @@ public/                          # Served to the browser
 src/
   # The page
   find-screen.ts                 # Handles the "Look up" click and draws the answer
-  review-screen.ts               # "Review details": a journal article's details in editable fields
+  review-screen.ts               # "Review details": a journal article's details in editable fields, and how the reference reads
   wording.ts                     # Every answer, label and error message the page shows
 
   # Details: what a source has, and what the style still needs
   details.ts                     # The details, and RMIT Harvard's list for a journal article
   missing-details.ts             # Which required details are missing
+  author-names.ts                # Reads the Authors field into people and organisations
 
   # Link classifier: from pasted text to a source type, or a failure
   classify.ts                    # Start here: ties the files below together
@@ -42,6 +43,7 @@ src/
 
   # Formatting engine
   engine.ts                      # Wraps citeproc: one engine per style, renders reference lists
+  reference.ts                   # From the details to one reference, with a marker for each missing detail
   citeproc.d.ts                  # Hand-written types for the citeproc calls used (citeproc ships none)
 wrangler.jsonc                   # Cloudflare settings: the Worker, the public/ folder and the build command
 README.md
@@ -90,6 +92,10 @@ Every style formats the same six fictional sources (S1–S6). The entries were c
   - Gaps show only through placeholder values, so the app keeps its own list of the details each style needs for each source type.
   - Filling every empty field creates false gaps.
   - A placeholder shows only if the style's layout prints that detail.
+- **citeproc remembers a source by its id.** `engine.ts` empties its list before each render, or a changed source would keep its old text.
+- **The RMIT style prints nothing for a missing year.** The app supplies the style's own wording ("n.d.") from its list of needs.
+- **citeproc swaps quote marks**, straight for curly and double for single. `reference.ts` hides them while it renders, because RMIT's guide uses straight ones.
+- **Never put a reference in the page with `innerHTML`.** Parse it and copy only the tags the app allows, because its text can come from a lookup.
 - **Placeholder markers contain no letters**, for example `⟦3⟧`. Styles change the case of text: APA re-cased a placeholder made of letters.
 - **The app supplies short titles and journal abbreviations.** citeproc doesn't shorten titles for Chicago short notes or abbreviate journal names for IEEE.
 - **Sources not cited in the text drop out of the reference list** unless the app registers them separately.

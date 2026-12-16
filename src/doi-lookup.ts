@@ -61,10 +61,12 @@ function firstText(value: unknown): string | undefined {
 function authorText(author: unknown): string | undefined {
     const family = clean(dig(author, 'family')) ?? clean(dig(author, 'name')) ?? clean(dig(author, 'literal'));
     if (family === undefined) return undefined;
+    // A family name with a comma or semicolon is quoted, so it is read back as one name.
+    const name = /[,;]/.test(family) ? `"${family}"` : family;
     const given = clean(dig(author, 'given'));
-    if (given === undefined) return /[,;]/.test(family) ? `"${family}"` : family;
+    if (given === undefined) return name;
     const suffix = clean(dig(author, 'suffix'));
-    return suffix === undefined ? `${family}, ${given}` : `${family}, ${given}, ${suffix}`;
+    return suffix === undefined ? `${name}, ${given}` : `${name}, ${given}, ${suffix}`;
 }
 
 // What a DOI record says about a journal article, as the text each Review field shows.
