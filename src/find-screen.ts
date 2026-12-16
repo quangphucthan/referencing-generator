@@ -4,9 +4,11 @@ import { classify } from './classify.ts';
 import type { Outcome } from './classify.ts';
 import {
     describe, matchCount, matchLine, EMPTY_ANSWER, ERROR_ANSWER, LOOKING_UP,
-    LIST_HEADING, BOOKS_HEADING, ARTICLES_HEADING, NO_BOOKS, NO_ARTICLES, BOOKS_FAILED, ARTICLES_FAILED, NOT_HERE, BACK_BUTTON,
+    LIST_HEADING, BOOKS_HEADING, ARTICLES_HEADING, NO_BOOKS, NO_ARTICLES, BOOKS_FAILED, ARTICLES_FAILED, NOT_HERE, BACK_BUTTON, REVIEW_BUTTON,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
+import { closeReview, drawAnswer, goToReview, openReview } from './review-screen.ts';
+import type { Details } from './details.ts';
 import type { Match, SearchResult } from './source-type.ts';
 
 // The page already has these elements (see public/index.html). We find them once, at the start.
@@ -23,7 +25,8 @@ const MESSAGE_ID = 'answer-message';
 type State =
     | { kind: 'idle' }
     | { kind: 'looking' }
-    | { kind: 'answer'; answer: Answer }
+    // `details` is set after a lookup that gave a journal article: Find then offers the Review view.
+    | { kind: 'answer'; answer: Answer; details?: Details }
     // The list of matches for a title. After "Back", `focus` is the match the user had chosen.
     | { kind: 'list'; outcome: Outcome; focus?: Match }
     // One match chosen. `outcome` still holds the whole list, so "Back" needs no new search.
@@ -100,28 +103,7 @@ function render(state: State): void {
         answer = describe({ input: state.outcome.input, chosen: state.match });
     }
 
-    if (answer.readAs !== undefined) {
-        const readAs = document.createElement('p');
-        readAs.className = 'read-as';
-        readAs.textContent = answer.readAs;
-        answerRegion.append(readAs);
-    }
-
-    // The Notice is the bar with the message beside it.
-    const notice = document.createElement('div');
-    notice.id = MESSAGE_ID;
-    notice.className = answer.tone === 'failure' ? 'notice notice--failure' : 'notice notice--info';
-    if (answer.heading !== undefined) {
-        const heading = document.createElement('h2');
-        heading.textContent = answer.heading;
-        notice.append(heading);
-    }
-    for (const line of answer.lines) {
-        const p = document.createElement('p');
-        p.textContent = line;
-        notice.append(p);
-    }
-    answerRegion.append(notice);
+    drawAnswer(answerRegion, answer, MESSAGE_ID);
 
     // Mark the field only when the typed text is the problem. Focus stays where it is.
     if (answer.fieldInvalid) {
@@ -129,7 +111,14 @@ function render(state: State): void {
         input.setAttribute('aria-describedby', `${HINT_ID} ${MESSAGE_ID}`);
     }
 
-    if (state.kind === 'list') {
+    if (state.kind === 'answer' && state.details !== undefined) {
+        const review = document.createElement('button');
+        review.type = 'button';
+        review.className = 'review-button';
+        review.textContent = REVIEW_BUTTON;
+        review.addEventListener('click', goToReview);
+        matchesRegion.append(review);
+    } else if (state.kind === 'list') {
         const heading = document.createElement('h2');
         heading.textContent = LIST_HEADING;
         matchesRegion.append(heading);
@@ -165,6 +154,7 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
 
     const mine = ++latest; // even an empty submit retires a lookup that is still running
+    closeReview(); // the fields of an open review must not be replaced while someone types in them
     const text = input.value.trim();
 
     if (text === '') {
@@ -178,7 +168,14 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
         const outcome = await classify(text);
         if (mine !== latest) return; // a newer lookup has started
         // A title with matches shows the list; anything else, including a title with no matches, shows its answer.
-        render(matchCount(outcome) > 0 ? { kind: 'list', outcome } : { kind: 'answer', answer: describe(outcome) });
+        if (matchCount(outcome) > 0) {
+            render({ kind: 'list', outcome });
+        } else {
+            const answer = describe(outcome);
+            const details = outcome.result && 'details' in outcome.result ? outcome.result.details : undefined;
+            render({ kind: 'answer', answer, details });
+            if (details !== undefined) openReview(answer, details);
+        }
     } catch (error) {
         if (mine !== latest) return;
         console.error('Error during classification:', error);

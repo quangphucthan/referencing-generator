@@ -22,6 +22,9 @@
 
 * { box-sizing: border-box; }
 
+/* An author rule such as display: flex would otherwise beat the hidden attribute. */
+[hidden] { display: none; }
+
 body {
     margin: 0;
     background: var(--paper);
@@ -71,7 +74,8 @@ label {
     line-height: 20px;
 }
 
-input[type="text"] {
+input[type="text"],
+textarea {
     display: block;
     width: 100%;
     height: 44px;
@@ -90,6 +94,7 @@ input[aria-invalid="true"] {
 }
 
 input:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
     outline: 2px solid var(--link);
     outline-offset: 2px;
@@ -172,7 +177,7 @@ button {
 #matches li { min-width: 0; }
 
 /* Own classes, so these two do not inherit the full-width ink button above. */
-.match-button, .back-button {
+.match-button, .back-button, .review-button {
     display: block;
     min-width: 0;
     min-height: 44px;
@@ -184,9 +189,56 @@ button {
     text-align: left;
 }
 .match-button { width: 100%; }
-.back-button { width: auto; font-weight: 600; }
+.back-button, .review-button { width: auto; font-weight: 600; }
 .match-title { display: block; font-weight: 600; }
 .match-detail { display: block; color: var(--ink-3); font-size: 14px; line-height: 20px; }
+
+/* The Review view. */
+#review-view { min-width: 0; overflow-wrap: anywhere; }
+#review-view .read-as { margin-bottom: var(--space-3); }
+#review-view .notice p { margin: 0; }
+#review-view p[role="status"] { margin: var(--space-4) 0; font-weight: 600; }
+#review-view h2 {
+    margin: var(--space-5) 0 var(--space-3);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+#review-view > p { margin: var(--space-4) 0 0; }
+#review-view > .back-button { margin-top: var(--space-5); }
+
+.review-field { min-width: 0; margin-bottom: var(--space-4); }
+.review-field .hint { margin-top: var(--space-1); }
+.label-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.tag { font-size: 14px; line-height: 20px; color: var(--ink-3); }
+.tag:empty { display: none; }
+.tag::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: var(--space-2);
+}
+.review-field[data-tag="Looked up"] .tag::before { background: var(--ink); }
+.review-field[data-tag="Typed"] .tag::before { border: 1px solid var(--ink-3); }
+.review-field[data-tag="Missing"] .tag { color: var(--check); font-weight: 600; }
+.review-field[data-tag="Missing"] .tag::before { display: none; }
+/* The border, not the outline: the outline is the focus ring. */
+.review-field[data-tag="Missing"] input,
+.review-field[data-tag="Missing"] textarea { border: 1.5px dashed var(--check); }
+
+/* Where the browser supports field-sizing, the box grows with its text, up to a limit. */
+textarea {
+    height: auto;
+    min-height: 44px;
+    max-height: 240px;
+    padding: var(--space-2) var(--space-3);
+    resize: vertical;
+    field-sizing: content;
+}
+
+.short-fields { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+.short-fields .review-field { flex: 1 1 140px; min-width: 0; }
 
 @media (min-width: 760px) {
     .brand {

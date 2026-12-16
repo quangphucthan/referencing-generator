@@ -1,3 +1,5 @@
+import type { Details } from './details.ts';
+
 // The seven Source types, named by their CSL type (design doc table 4.7 is the identity).
 // The APA conference-paper exception is a render-time rule, so it is not here.
 export type SourceType = 'article-journal' | 'book' | 'chapter' | 'paper-conference' | 'report' | 'article-newspaper' | 'webpage';
@@ -19,7 +21,8 @@ export type Classification = { type: SourceType; level: Level; flag?: Flag };
 // not-found: no such DOI. busy: HTTP 429. timeout: no answer in time. unavailable: anything else.
 // Reading a web page adds: too-many-redirects (more than 5), and blocked (an answer we can't use).
 export type Failure = 'not-found' | 'busy' | 'timeout' | 'unavailable' | 'too-many-redirects' | 'blocked';
-export type LookupResult = Classification | { failure: Failure };
+// `details` is what a DOI record says about a journal article, for the Review screen.
+export type LookupResult = (Classification & { details?: Details }) | { failure: Failure };
 
 // Stop waiting for a lookup service after about 8 seconds (design doc section 6).
 export const LOOKUP_TIMEOUT_MS = 8000;
