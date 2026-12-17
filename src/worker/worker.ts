@@ -1,7 +1,7 @@
 import { collectTags } from './collect-tags.ts';
-import type { PageTags } from './page-tags.ts';
+import type { PageTags } from '../lookup/page-tags.ts';
 import { readPage } from './read-page.ts';
-import type { Failure } from './source-type.ts';
+import type { Failure } from '../lookup/source-type.ts';
 
 const MAX_URL_LENGTH = 2048;
 const MAX_HEAD_BYTES = 512 * 1024; // safety cap for a page with no <body>

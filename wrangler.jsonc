@@ -1,6 +1,6 @@
 {
     "name": "referencing-generator",
-    "main": "src/worker.ts",
+    "main": "src/worker/worker.ts",
     "compatibility_date": "2026-11-27",
     "assets": { "directory": "./public" },
     "build": { "command": "npm run build" }

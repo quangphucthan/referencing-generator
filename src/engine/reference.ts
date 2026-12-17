@@ -1,9 +1,9 @@
 // Details in, the reference as HTML and as plain text out, with a marker such as ⟦2⟧ where a missing detail goes.
-import type { DetailName, Details, Needs } from './details.ts';
+import type { DetailName, Details, Needs } from '../details/details.ts';
 import type { RenderEngine } from './engine.ts';
-import { missingDetails } from './missing-details.ts';
-import { readAuthors } from './author-names.ts';
-import { readEdition } from './edition.ts';
+import { missingDetails } from '../details/missing-details.ts';
+import { readAuthors } from '../details/author-names.ts';
+import { readEdition } from '../details/edition.ts';
 
 // citeproc swaps straight quote marks for curly ones, and " for ', but RMIT's guide uses straight ones.
 // So each kind is swapped for a character nobody types while it renders, then put back.

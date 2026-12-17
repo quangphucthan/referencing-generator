@@ -1,5 +1,5 @@
-import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
-import type { Failure } from './source-type.ts';
+import { LOOKUP_TIMEOUT_MS } from '../lookup/source-type.ts';
+import type { Failure } from '../lookup/source-type.ts';
 
 // Sent with every request, so sites can see who is reading their page.
 export const USER_AGENT = 'Mozilla/5.0 (compatible; referencing-generator/0.1)';

@@ -1,6 +1,6 @@
 import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
 import type { Classification, Failure, LookupResult } from './source-type.ts';
-import type { Details } from './details.ts';
+import type { Details } from '../details/details.ts';
 import { typeFromCrossref, typeFromDataCite, typeFromOtherRegistry } from './doi-type.ts';
 
 // One request. Gives back the status and the JSON body (undefined if the body is not JSON),

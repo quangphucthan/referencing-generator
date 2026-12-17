@@ -1,5 +1,5 @@
 // The Details of a Source, and which of them a style needs.
-import type { SourceType } from './source-type.ts';
+import type { SourceType } from '../lookup/source-type.ts';
 
 // Named as in CSL. `issued` is the year, `number` the article number. `publisher` is a journal
 // article's website name (no style prints a journal's publisher), and a book's publisher.

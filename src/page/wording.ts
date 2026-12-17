@@ -1,8 +1,8 @@
 // All the words the first screen shows live in this file. No DOM and no network: it turns an
 // Outcome into plain text, so a test can check it and the owner can reword it in one place.
-import type { Outcome } from './classify.ts';
-import type { DetailName } from './details.ts';
-import type { Classification, Failure, Flag, Match, SourceType } from './source-type.ts';
+import type { Outcome } from '../lookup/classify.ts';
+import type { DetailName } from '../details/details.ts';
+import type { Classification, Failure, Flag, Match, SourceType } from '../lookup/source-type.ts';
 
 export type Answer = {
     readAs?: string; // the "Read as ..." line; absent for refused input and empty input
