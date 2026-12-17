@@ -37,7 +37,7 @@ export const ARTICLES_FAILED = 'We could not search for articles and other works
 export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
 export const BACK_BUTTON = 'Back to the matches';
 
-// The Review view: the details of a journal article in fields the user can correct.
+// The Review view: the details of a journal article or a book in fields the user can correct.
 export const STYLE_NAME = 'RMIT Harvard (Easy Cite)';
 export const REVIEW_HEADING = 'Review details';
 export const REVIEW_BUTTON = 'Review details';
@@ -61,9 +61,11 @@ export const LABELS: Record<DetailName, string> = {
     'page': 'Pages',
     'number': 'Article number',
     'DOI': 'DOI',
-    'publisher': 'Website name',
+    'publisher': 'Publisher',
     'URL': 'URL',
     'accessed': 'Date you accessed it',
+    'edition': 'Edition',
+    'publisher-place': 'Place of publication',
 };
 
 export const HINTS: Partial<Record<DetailName, string>> = {
@@ -71,15 +73,27 @@ export const HINTS: Partial<Record<DetailName, string>> = {
     'number': 'Some journals use one instead of pages, such as e1042. Only one of the two is needed.',
     'URL': 'The web address where you read the article.',
     'accessed': 'Day, month and year.',
+    'edition': 'The number only, such as 2. RMIT Harvard leaves out a first edition.',
+    'publisher-place': 'The city. Not needed when the book has a DOI.',
 };
+
+// Under a book's Authors while they are Suggested, in place of the organisation note.
+export const SUGGESTED_NAMES_NOTE = 'Open Library does not say which part is the family name, so we took the last word of each name. Check them. If one is an organisation, type its name with no comma.';
+
+// A journal article's publisher is its website, so its words differ from a book's.
+export function fieldLabel(name: DetailName, type: SourceType): string {
+    return name === 'publisher' && type === 'article-journal' ? 'Website name' : LABELS[name];
+}
 
 // The small tag by a field. Missing wins. A field that is empty but not missing has no tag. Spaces and
 // line breaks don't count when comparing with the looked-up text, but capitals do.
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
-export function fieldTag(value: string, lookedUp: string | undefined, missing: boolean): string {
+// `suggested` is for a detail the lookup only guessed at: it reads Suggested where it would read Looked up.
+export function fieldTag(value: string, lookedUp: string | undefined, missing: boolean, suggested = false): string {
     if (missing) return 'Missing';
     if (squash(value) === '') return '';
-    return lookedUp !== undefined && squash(value) === squash(lookedUp) ? 'Looked up' : 'Typed';
+    return lookedUp !== undefined && squash(value) === squash(lookedUp)
+        ? (suggested ? 'Suggested' : 'Looked up') : 'Typed';
 }
 
 // The count above the fields.
@@ -95,10 +109,16 @@ export const GAP_WORDS: Partial<Record<DetailName, string>> = {
     'container-title': 'Journal',
     volume: 'Volume',
     page: 'Pages',
-    publisher: 'Site name', // RMIT prints "website" after it
+    publisher: 'Publisher',
+    'publisher-place': 'Place',
     accessed: 'Day Month Year',
     URL: 'URL',
 };
+
+// A journal article's publisher Gap says "Site name": RMIT prints "website" after it.
+export function gapWords(name: DetailName, type: SourceType): string {
+    return name === 'publisher' && type === 'article-journal' ? 'Site name' : GAP_WORDS[name] ?? name;
+}
 
 // The Gap's accessible name: n is its place in the list of missing details.
 export function gapName(words: string, n: number): string {
@@ -187,7 +207,7 @@ function resultLines(outcome: Outcome, result: Classification): string[] {
     // Not a level case: the lookup knew nothing, so we say what it was and was not able to read.
     if (result.flag === 'details-missing') {
         return [outcome.record === 'isbn'
-            ? `Open Library does not know this ISBN. We read it as ${type}.`
+            ? `Open Library does not know this ISBN. We read it as ${type}. Fill in its details yourself.`
             : `We could not read this book's details from the link. We read it as ${type}.`];
     }
 

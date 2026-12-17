@@ -3,6 +3,7 @@ import type { DetailName, Details, Needs } from './details.ts';
 import type { RenderEngine } from './engine.ts';
 import { missingDetails } from './missing-details.ts';
 import { readAuthors } from './author-names.ts';
+import { readEdition } from './edition.ts';
 
 // citeproc swaps straight quote marks for curly ones, and " for ', but RMIT's guide uses straight ones.
 // So each kind is swapped for a character nobody types while it renders, then put back.
@@ -28,10 +29,18 @@ export function renderReference(engine: RenderEngine, typed: Details, needs: Nee
         if (name !== undefined) printed[name] = `⟦${i + 1}⟧`;
     });
 
+    // The engine writes "2nd edn" only from a bare number: a number is printed as itself, a first edition
+    // is left out, and any other text is printed as typed.
+    if (printed.edition !== undefined) {
+        const number = readEdition(printed.edition);
+        if (number === 1) delete printed.edition;
+        else if (number !== undefined) printed.edition = String(number);
+    }
+
     const { author, issued, accessed, ...others } = printed;
     const item = {
         id: 'preview',
-        type: 'article-journal',
+        type: needs.type,
         ...others,
         ...(author && { author: readAuthors(author) }),
         // Only four digits are surely a year. "2021a" or "in press" is printed as typed.
