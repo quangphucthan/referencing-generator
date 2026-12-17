@@ -1,17 +1,17 @@
 // The Review view: the details of a journal article or a book in fields the user can correct.
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
-import { RMIT_ARTICLE, RMIT_BOOK } from './details.ts';
-import type { DetailName, Details, RequiredDetail } from './details.ts';
-import { createEngine } from './engine.ts';
-import type { RenderEngine } from './engine.ts';
-import { missingDetails } from './missing-details.ts';
-import { readAuthors } from './author-names.ts';
-import { renderReference, fillGaps } from './reference.ts';
-import type { Reference } from './reference.ts';
+import { RMIT_ARTICLE, RMIT_BOOK } from '../details/details.ts';
+import type { DetailName, Details, RequiredDetail } from '../details/details.ts';
+import { createEngine } from '../engine/engine.ts';
+import type { RenderEngine } from '../engine/engine.ts';
+import { missingDetails } from '../details/missing-details.ts';
+import { readAuthors } from '../details/author-names.ts';
+import { renderReference, fillGaps } from '../engine/reference.ts';
+import type { Reference } from '../engine/reference.ts';
 import { copyReference } from './copy-reference.ts';
-import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
-import type { SourceType } from './source-type.ts';
+import { LOOKUP_TIMEOUT_MS } from '../lookup/source-type.ts';
+import type { SourceType } from '../lookup/source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
     fieldLabel, HINTS, SUGGESTED_NAMES_NOTE, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,

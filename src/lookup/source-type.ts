@@ -1,4 +1,4 @@
-import type { Details } from './details.ts';
+import type { Details } from '../details/details.ts';
 
 // The seven Source types, named by their CSL type (design doc table 4.7 is the identity).
 // The APA conference-paper exception is a render-time rule, so it is not here.

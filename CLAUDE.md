@@ -15,38 +15,35 @@ public/                          # Served to the browser
   index.html, style.css          # The page, with two views: "Find a source" and "Review details"
   csl/                           # CSL styles and locales. A patched style says so in a comment at the top
 src/
-  # The page
-  find-screen.ts                 # Handles the "Look up" click and choosing a match, and draws the answer
-  review-screen.ts               # "Review details": a journal article's or a book's details in editable fields, how the reference reads, and Copy
-  copy-reference.ts              # Puts the reference on the clipboard, as rich and plain text
-  wording.ts                     # Every answer, label and error message the page shows
-
-  # Details: what a source has, and what the style still needs
-  details.ts                     # The details, and RMIT Harvard's lists for a journal article and a book
-  missing-details.ts             # Which required details are missing
-  author-names.ts                # Reads the Authors field into people and organisations
-  edition.ts                     # The number of an edition, from text such as "2nd ed."
-
-  # Link classifier: from pasted text to a source type, or a failure
-  classify.ts                    # Start here: ties the files below together
-  read-input.ts, isbn.ts         # What was pasted (DOI, ISBN, web address, title)
-  book-site.ts                   # Open Library and Google Books addresses are books
-  doi-lookup.ts, isbn-lookup.ts  # Ask doi.org, DataCite, Crossref and Open Library. A DOI also gives an article's details, an ISBN a book's
-  doi-type.ts, page-tags.ts      # The source type from a DOI record or a page's tags
-  source-type.ts                 # The seven source types (named by their CSL type), flags and levels
-  book-search.ts                 # Title search: Open Library books
-  article-search.ts              # Title search: Crossref articles and other works
-
-  # Cloudflare Worker: reads a pasted web page for the classifier
-  worker.ts                      # GET /api/read?url=... Sends back the page's tags or a failure, never its text
-  read-page.ts                   # Fetches the page and follows its redirects
-  collect-tags.ts                # Sorts the page's raw tags into the form page-tags.ts reads
-  workers.d.ts                   # Hand-written types for Cloudflare's HTMLRewriter
-
-  # Formatting engine
-  engine.ts                      # Wraps citeproc: one engine per style, renders reference lists
-  reference.ts                   # From the details to one reference, as HTML and plain text, with a marker for each missing detail
-  citeproc.d.ts                  # Hand-written types for the citeproc calls used (citeproc ships none)
+  page/                          # The browser side: the two views
+    find-screen.ts               # Handles the "Look up" click and choosing a match, and draws the answer
+    review-screen.ts             # "Review details": a journal article's or a book's details in editable fields, how the reference reads, and Copy
+    copy-reference.ts            # Puts the reference on the clipboard, as rich and plain text
+    wording.ts                   # Every answer, label and error message the page shows
+  details/                       # What a source has, and what the style still needs
+    details.ts                   # The details, and RMIT Harvard's lists for a journal article and a book
+    missing-details.ts           # Which required details are missing
+    author-names.ts              # Reads the Authors field into people and organisations
+    edition.ts                   # The number of an edition, from text such as "2nd ed."
+  lookup/                        # The link classifier: from pasted text to a source type, or a failure
+    classify.ts                  # Start here: ties the files below together
+    read-input.ts, isbn.ts       # What was pasted (DOI, ISBN, web address, title)
+    book-site.ts                 # Open Library and Google Books addresses are books
+    doi-lookup.ts                # Asks doi.org, DataCite and Crossref. Also gives a journal article's details
+    isbn-lookup.ts               # Asks Open Library. Also gives a book's details
+    doi-type.ts, page-tags.ts    # The source type from a DOI record or a page's tags
+    source-type.ts               # The seven source types (named by their CSL type), flags and levels
+    book-search.ts               # Title search: Open Library books
+    article-search.ts            # Title search: Crossref articles and other works
+  worker/                        # The Cloudflare Worker: reads a pasted web page for the classifier
+    worker.ts                    # GET /api/read?url=... Sends back the page's tags or a failure, never its text
+    read-page.ts                 # Fetches the page and follows its redirects
+    collect-tags.ts              # Sorts the page's raw tags into the form page-tags.ts reads
+    workers.d.ts                 # Hand-written types for Cloudflare's HTMLRewriter
+  engine/                        # The formatting engine
+    engine.ts                    # Wraps citeproc: one engine per style, renders reference lists
+    reference.ts                 # From the details to one reference, as HTML and plain text, with a marker for each missing detail
+    citeproc.d.ts                # Hand-written types for the citeproc calls used (citeproc ships none)
 wrangler.jsonc                   # Cloudflare settings: the Worker, the public/ folder and the build command
 README.md
 ```

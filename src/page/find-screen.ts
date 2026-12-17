@@ -1,7 +1,7 @@
 // The browser side of the first screen: the paste box and the answer under it.
 // esbuild bundles this file into public/app.js, which index.html loads.
-import { classify } from './classify.ts';
-import type { Outcome } from './classify.ts';
+import { classify } from '../lookup/classify.ts';
+import type { Outcome } from '../lookup/classify.ts';
 import {
     describe, matchCount, matchLine, EMPTY_ANSWER, ERROR_ANSWER, LOOKING_UP,
     LIST_HEADING, BOOKS_HEADING, ARTICLES_HEADING, NO_BOOKS, NO_ARTICLES, BOOKS_FAILED, ARTICLES_FAILED, NOT_HERE, BACK_BUTTON, REVIEW_BUTTON,
@@ -9,9 +9,9 @@ import {
 } from './wording.ts';
 import type { Answer } from './wording.ts';
 import { closeReview, drawAnswer, goToReview, openReview } from './review-screen.ts';
-import { lookupDoi, givesDetails } from './doi-lookup.ts';
-import type { Details } from './details.ts';
-import type { Match, SearchResult } from './source-type.ts';
+import { lookupDoi, givesDetails } from '../lookup/doi-lookup.ts';
+import type { Details } from '../details/details.ts';
+import type { Match, SearchResult } from '../lookup/source-type.ts';
 
 // The page already has these elements (see public/index.html). We find them once, at the start.
 const form = document.getElementById('find-form') as HTMLFormElement;

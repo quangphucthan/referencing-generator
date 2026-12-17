@@ -1,4 +1,4 @@
-import type { PageTags } from './page-tags.ts';
+import type { PageTags } from '../lookup/page-tags.ts';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);

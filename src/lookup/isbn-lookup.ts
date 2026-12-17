@@ -1,6 +1,6 @@
-import type { Details } from './details.ts';
+import type { Details } from '../details/details.ts';
 import { get, dig, clean, fullTitle } from './doi-lookup.ts';
-import { readEdition } from './edition.ts';
+import { readEdition } from '../details/edition.ts';
 import type { LookupResult } from './source-type.ts';
 
 // Asks Open Library about an ISBN and turns its answer into a result.
