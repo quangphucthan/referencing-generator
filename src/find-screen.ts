@@ -27,7 +27,7 @@ const MESSAGE_ID = 'answer-message';
 type State =
     | { kind: 'idle' }
     | { kind: 'looking' }
-    // `details` is set after a lookup that gave a journal article: Find then offers the Review view.
+    // `details` is set after a lookup that gave a journal article or a book: Find then offers the Review view.
     | { kind: 'answer'; answer: Answer; details?: Details }
     // The list of matches for a title. `focus` is the chosen match, and `note` is the words shown under it.
     | { kind: 'list'; outcome: Outcome; focus?: Match; note?: string }
@@ -197,7 +197,7 @@ async function choose(outcome: Outcome, match: Match): Promise<void> {
     }
 
     render({ kind: 'list', outcome, focus: match });
-    openReview(describe({ input: outcome.input, chosen: match }), result.details);
+    openReview(describe({ input: outcome.input, chosen: match }), result.type, result.details);
     reviewed = match;
 }
 
@@ -225,9 +225,9 @@ async function onSubmit(event: SubmitEvent): Promise<void> {
             render({ kind: 'list', outcome });
         } else {
             const answer = describe(outcome);
-            const details = outcome.result && 'details' in outcome.result ? outcome.result.details : undefined;
-            render({ kind: 'answer', answer, details });
-            if (details !== undefined) openReview(answer, details);
+            const result = outcome.result && 'details' in outcome.result ? outcome.result : undefined;
+            render({ kind: 'answer', answer, details: result?.details });
+            if (result?.details !== undefined) openReview(answer, result.type, result.details);
         }
     } catch (error) {
         if (mine !== latest) return;

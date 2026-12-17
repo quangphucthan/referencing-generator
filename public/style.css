@@ -263,6 +263,11 @@ button {
 }
 .review-field[data-tag="Looked up"] .tag::before { background: var(--ink); }
 .review-field[data-tag="Typed"] .tag::before { border: 1px solid var(--ink-3); }
+/* Half filled: between Looked up (filled) and Typed (hollow). */
+.review-field[data-tag="Suggested"] .tag::before {
+    border: 1px solid var(--ink);
+    background: linear-gradient(to right, var(--ink) 50%, transparent 50%);
+}
 .review-field[data-tag="Missing"] .tag { color: var(--check); font-weight: 600; }
 .review-field[data-tag="Missing"] .tag::before { display: none; }
 /* The border, not the outline: the outline is the focus ring. */

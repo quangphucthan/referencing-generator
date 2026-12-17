@@ -1,10 +1,11 @@
 // The Details of a Source, and which of them a style needs.
+import type { SourceType } from './source-type.ts';
 
-// Named as in CSL. `issued` is the year, `number` the article number, and for a journal article
-// `publisher` is the website name (no style prints a journal's publisher).
+// Named as in CSL. `issued` is the year, `number` the article number. `publisher` is a journal
+// article's website name (no style prints a journal's publisher), and a book's publisher.
 export type DetailName =
     | 'author' | 'issued' | 'title' | 'container-title' | 'volume' | 'issue' | 'page' | 'number'
-    | 'DOI' | 'publisher' | 'URL' | 'accessed';
+    | 'DOI' | 'publisher' | 'URL' | 'accessed' | 'edition' | 'publisher-place';
 
 // Each detail is the text its field shows. A detail the source doesn't have has no key, or is ''.
 export type Details = Partial<Record<DetailName, string>>;
@@ -13,16 +14,29 @@ export type Details = Partial<Record<DetailName, string>>;
 export type RequiredDetail = DetailName | DetailName[];
 
 export type Needs = {
+    type: SourceType; // decides how the style lays the reference out
+    fields: DetailName[]; // every detail the style uses for this type, in the order Review shows them
     required: RequiredDetail[]; // in the order the style prints them, because gaps are numbered in this order
-    usedWhenPresent: DetailName[]; // printed when the source has it, never missing
     notRequiredWhen: Partial<Record<DetailName, DetailName>>; // URL: 'DOI' means no URL is needed when there is a DOI
     statedAbsence: Partial<Record<DetailName, string>>; // what the style prints when the detail is absent, so it is not missing
 };
 
 // RMIT Harvard (Easy Cite), a journal article read online. From RMIT's own guide, read 2026-11-27.
 export const RMIT_ARTICLE: Needs = {
+    type: 'article-journal',
+    // The last three are only needed when the article has no DOI. They run in the order RMIT prints them,
+    // so the Gap numbers go left to right along the reference.
+    fields: ['author', 'issued', 'title', 'container-title', 'volume', 'issue', 'page', 'number', 'DOI', 'publisher', 'accessed', 'URL'],
     required: ['author', 'issued', 'title', 'container-title', 'volume', ['page', 'number'], 'publisher', 'accessed', 'URL'],
-    usedWhenPresent: ['issue', 'DOI'],
     notRequiredWhen: { publisher: 'DOI', URL: 'DOI', accessed: 'DOI' },
+    statedAbsence: { issued: 'n.d.' },
+};
+
+// RMIT Harvard, a book. Its "n.d." is by analogy with the journal article, because RMIT's book section doesn't print it.
+export const RMIT_BOOK: Needs = {
+    type: 'book',
+    fields: ['author', 'issued', 'title', 'edition', 'publisher', 'publisher-place', 'DOI'],
+    required: ['author', 'issued', 'title', 'publisher', 'publisher-place'],
+    notRequiredWhen: { 'publisher-place': 'DOI' },
     statedAbsence: { issued: 'n.d.' },
 };

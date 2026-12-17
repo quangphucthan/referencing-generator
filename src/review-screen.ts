@@ -1,7 +1,7 @@
-// The Review view: the details of a journal article in fields the user can correct.
+// The Review view: the details of a journal article or a book in fields the user can correct.
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
-import { RMIT_ARTICLE } from './details.ts';
+import { RMIT_ARTICLE, RMIT_BOOK } from './details.ts';
 import type { DetailName, Details, RequiredDetail } from './details.ts';
 import { createEngine } from './engine.ts';
 import type { RenderEngine } from './engine.ts';
@@ -11,10 +11,11 @@ import { renderReference, fillGaps } from './reference.ts';
 import type { Reference } from './reference.ts';
 import { copyReference } from './copy-reference.ts';
 import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
+import type { SourceType } from './source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
-    LABELS, HINTS, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
-    GAP_WORDS, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine,
+    fieldLabel, HINTS, SUGGESTED_NAMES_NOTE, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
+    gapWords, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
 
@@ -79,10 +80,6 @@ export function closeReview(): void {
 if (location.hash !== '') history.replaceState(null, '', location.pathname + location.search);
 addEventListener('hashchange', showView);
 
-// The order of the fields. The last three are only needed when the article has no DOI.
-// They run in the order RMIT prints them, so the Gap numbers go left to right along the reference.
-const ORDER: DetailName[] = ['author', 'issued', 'title', 'container-title', 'volume', 'issue', 'page', 'number', 'DOI', 'publisher', 'accessed', 'URL'];
-const EXTRA: DetailName[] = ['publisher', 'accessed', 'URL'];
 const SHORT: DetailName[] = ['volume', 'issue', 'page'];
 const TALL: Partial<Record<DetailName, number>> = { author: 3, title: 2 }; // these two are textareas, with this many rows
 
@@ -107,7 +104,8 @@ type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; 
 
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
 // because the fields stay in the page. After this, only the tags, the notes, the count, the extra rows and the preview change.
-export function openReview(answer: Answer, lookedUp: Details): void {
+export function openReview(answer: Answer, type: SourceType, lookedUp: Details): void {
+    const needs = type === 'book' ? RMIT_BOOK : RMIT_ARTICLE;
     reviewView.replaceChildren();
 
     const h1 = document.createElement('h1');
@@ -153,7 +151,7 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     count.setAttribute('role', 'status');
 
     // The groups are fixed now. A field does not jump to another group when it is filled in.
-    const missingAtStart = missingDetails(lookedUp, RMIT_ARTICLE).flat();
+    const missingAtStart = missingDetails(lookedUp, needs).flat();
     const fillIn = document.createElement('section');
     const check = document.createElement('section');
     const fields = new Map<DetailName, Field>();
@@ -161,7 +159,7 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     let authorNote: HTMLElement | undefined;
     let shortFields: HTMLElement | undefined;
 
-    for (const name of ORDER) {
+    for (const name of needs.fields) {
         const group = missingAtStart.includes(name) ? fillIn : check;
         const row = document.createElement('div');
         row.className = 'review-field';
@@ -176,7 +174,7 @@ export function openReview(answer: Answer, lookedUp: Details): void {
 
         const label = document.createElement('label');
         label.htmlFor = input.id;
-        label.textContent = LABELS[name];
+        label.textContent = fieldLabel(name, needs.type);
         const tag = document.createElement('span');
         tag.className = 'tag';
         tag.id = `review-${name}-tag`;
@@ -261,12 +259,12 @@ export function openReview(answer: Answer, lookedUp: Details): void {
     async function drawPreview(now: Details, missing: RequiredDetail[]): Promise<void> {
         try {
             const engine = await loadEngine();
-            const reference = renderReference(engine, now, RMIT_ARTICLE);
+            const reference = renderReference(engine, now, needs);
             const parsed = new DOMParser().parseFromString(reference.html, 'text/html');
             // One Gap per missing entry, in order. A group such as page and number shows its first detail.
             const gaps = missing.map((entry): GapInfo => {
                 const name = Array.isArray(entry) ? entry[0] : entry;
-                return { name, words: GAP_WORDS[name] ?? name };
+                return { name, words: gapWords(name, needs.type) };
             });
             const words = gaps.map((gap) => gap.words);
             referenceBox.replaceChildren(...copyNodes(parsed.body, gaps));
@@ -295,18 +293,24 @@ export function openReview(answer: Answer, lookedUp: Details): void {
         const now: Details = {};
         for (const [name, field] of fields) now[name] = field.input.value.trim(); // only spaces is empty
         if (readAuthors(now.author ?? '').length === 0) now.author = ''; // a lone ";" holds no name
-        const missing = missingDetails(now, RMIT_ARTICLE);
+        const missing = missingDetails(now, needs);
         const missingNames = missing.flat();
 
+        let authorTag = '';
         for (const [name, field] of fields) {
             const isMissing = missingNames.includes(name);
-            const tag = fieldTag(now[name] ?? '', lookedUp[name], isMissing);
+            // ponytail: a book's authors come only from Open Library, so the lookup need not say they are guessed
+            // until a book can come from a DOI.
+            const suggested = needs.type === 'book' && name === 'author';
+            const tag = fieldTag(now[name] ?? '', lookedUp[name], isMissing, suggested);
+            if (name === 'author') authorTag = tag;
             field.row.dataset.tag = tag;
             // A missing detail's tag carries its Gap's number. Pages and Article number share one.
             const gapNumber = missing.findIndex((entry) => [entry].flat().includes(name)) + 1;
             field.tag.textContent = isMissing ? `${gapNumber} ${tag}` : tag;
-            // The extra rows show only while missing or filled in, so clearing the DOI shows them below everything else.
-            if (EXTRA.includes(name)) field.row.hidden = tag === '';
+            // A row that is needed only without another detail shows while missing or filled in. One that started
+            // in "Fill in or leave open" never hides, or its group would be left with only a heading.
+            if (needs.notRequiredWhen[name] !== undefined && !missingAtStart.includes(name)) field.row.hidden = tag === '';
         }
         if (yearNote) yearNote.textContent = now.issued === '' ? NO_YEAR_NOTE : '';
 
@@ -314,7 +318,10 @@ export function openReview(answer: Answer, lookedUp: Details): void {
         const organisations = (text: string) => readAuthors(text).flatMap((name) => 'literal' in name ? [name.literal] : []);
         const looked = organisations(lookedUp.author ?? '');
         const typedOrganisations = organisations(now.author ?? '').filter((name) => !looked.includes(name));
-        if (authorNote) authorNote.textContent = typedOrganisations.length === 0 ? '' : organisationNote(typedOrganisations);
+        if (authorNote) {
+            if (authorTag === 'Suggested') authorNote.textContent = SUGGESTED_NAMES_NOTE;
+            else authorNote.textContent = typedOrganisations.length === 0 ? '' : organisationNote(typedOrganisations);
+        }
 
         const line = missingLine(missing.length);
         if (count.textContent !== line) count.textContent = line;
