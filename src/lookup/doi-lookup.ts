@@ -1,5 +1,5 @@
 import { dig, firstText, fullTitle, get, namesText } from './records.ts';
-import type { Classification, LookupResult } from './source-type.ts';
+import type { Classification, LookupResult, SourceType } from './source-type.ts';
 import type { Details } from '../details/details.ts';
 import { conferenceDates } from './conference-dates.ts';
 import { findBook } from './find-book.ts';
@@ -34,49 +34,38 @@ export function detailsFromRecord(record: unknown, doi: string): Details {
     };
 }
 
-// A journal article, a chapter or a conference paper with no flag (a preprint is flagged) gets its details from the record.
-export function givesDetails(result: Classification): boolean {
-    return (result.type === 'article-journal' || result.type === 'chapter' || result.type === 'paper-conference') && result.flag === undefined;
-}
-
 // A date's [year, month, day] from Crossref's `date-parts`, or undefined when it is not a list of numbers.
 function parts(date: unknown): number[] | undefined {
     const list = dig(date, 'date-parts', 0);
     return Array.isArray(list) && list.every((n) => typeof n === 'number') ? list : undefined;
 }
 
-async function withDetails(result: Classification, record: unknown, doi: string): Promise<LookupResult> {
-    if (!givesDetails(result)) return result;
-    if (result.type === 'article-journal') return { ...result, details: detailsFromRecord(record, doi) };
-
-    if (result.type === 'paper-conference') {
-        // doi.org gives the event as text only, so the full record comes from Crossref. A record with an event
-        // object is already Crossref's own. If Crossref fails, the record we have is used.
-        let full = record;
-        if (typeof dig(record, 'event') !== 'object' || dig(record, 'event') === null) {
-            const answer = await get(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
-            const message = 'failure' in answer || answer.status !== 200 ? undefined : dig(answer.body, 'message');
-            if (typeof message === 'object' && message !== null) full = message;
-        }
-
-        // Only author and title: the record's year is the publication date, not the conference's.
-        const { author, title } = detailsFromRecord(full, doi);
-        const event = dig(full, 'event');
-        const eventTitle = typeof event === 'string' ? firstText(event) : firstText(dig(event, 'name'));
-        const place = firstText(dig(event, 'location'))?.split(',')[0].trim();
-        const issued = conferenceDates(parts(dig(event, 'start')), parts(dig(event, 'end')));
-        return {
-            ...result,
-            details: {
-                ...(author !== undefined && { author }),
-                ...(issued !== undefined && { issued }),
-                ...(title !== undefined && { title }),
-                ...(eventTitle !== undefined && { 'event-title': eventTitle }),
-                ...(place && { 'event-place': place }),
-            },
-        };
+async function conferenceDetails(record: unknown, doi: string): Promise<Details> {
+    // doi.org gives the event as text only, so the full record comes from Crossref. A record with an event
+    // object is already Crossref's own. If Crossref fails, the record we have is used.
+    let full = record;
+    if (typeof dig(record, 'event') !== 'object' || dig(record, 'event') === null) {
+        const answer = await get(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+        const message = 'failure' in answer || answer.status !== 200 ? undefined : dig(answer.body, 'message');
+        if (typeof message === 'object' && message !== null) full = message;
     }
 
+    // Only author and title: the record's year is the publication date, not the conference's.
+    const { author, title } = detailsFromRecord(full, doi);
+    const event = dig(full, 'event');
+    const eventTitle = typeof event === 'string' ? firstText(event) : firstText(dig(event, 'name'));
+    const place = firstText(dig(event, 'location'))?.split(',')[0].trim();
+    const issued = conferenceDates(parts(dig(event, 'start')), parts(dig(event, 'end')));
+    return {
+        ...(author !== undefined && { author }),
+        ...(issued !== undefined && { issued }),
+        ...(title !== undefined && { title }),
+        ...(eventTitle !== undefined && { 'event-title': eventTitle }),
+        ...(place && { 'event-place': place }),
+    };
+}
+
+async function chapterDetails(record: unknown, doi: string): Promise<Details> {
     // A chapter's book is in another record, found by the ISBN. With no ISBN there is no second request.
     const isbn = firstText(dig(record, 'ISBN'));
     const book = isbn === undefined ? undefined : await findBook(isbn);
@@ -91,19 +80,34 @@ async function withDetails(result: Classification, record: unknown, doi: string)
     const publisher = firstText(dig(record, 'publisher'));
     const place = firstText(dig(record, 'publisher-location'));
     return {
-        ...result,
-        details: {
-            ...(author !== undefined && { author }),
-            ...(issued !== undefined && { issued }),
-            ...(title !== undefined && { title }),
-            ...(editor !== undefined && { editor }),
-            ...(container !== undefined && { 'container-title': container }),
-            ...(editionNumber !== undefined && editionNumber > 1 && { edition: String(editionNumber) }),
-            ...(publisher !== undefined && { publisher }),
-            ...(place !== undefined && { 'publisher-place': place }),
-            DOI: doi,
-        },
+        ...(author !== undefined && { author }),
+        ...(issued !== undefined && { issued }),
+        ...(title !== undefined && { title }),
+        ...(editor !== undefined && { editor }),
+        ...(container !== undefined && { 'container-title': container }),
+        ...(editionNumber !== undefined && editionNumber > 1 && { edition: String(editionNumber) }),
+        ...(publisher !== undefined && { publisher }),
+        ...(place !== undefined && { 'publisher-place': place }),
+        DOI: doi,
     };
+}
+
+// The types that give details, each with the function that reads them from the record.
+const detailsBy: Partial<Record<SourceType, (record: unknown, doi: string) => Details | Promise<Details>>> = {
+    'article-journal': detailsFromRecord,
+    'paper-conference': conferenceDetails,
+    chapter: chapterDetails,
+};
+
+// A type in the table with no flag (a preprint is flagged) gets its details from the record.
+export function givesDetails(result: Classification): boolean {
+    return result.type in detailsBy && result.flag === undefined;
+}
+
+async function withDetails(result: Classification, record: unknown, doi: string): Promise<LookupResult> {
+    const read = detailsBy[result.type];
+    if (read === undefined || !givesDetails(result)) return result;
+    return { ...result, details: await read(record, doi) };
 }
 
 const unavailable: LookupResult = { failure: 'unavailable' };
