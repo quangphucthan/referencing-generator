@@ -37,7 +37,7 @@ export const ARTICLES_FAILED = 'We could not search for articles and other works
 export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
 export const BACK_BUTTON = 'Back to the matches';
 
-// The Review view: the details of a journal article or a book in fields the user can correct.
+// The Review view: the details of a journal article, a book or a chapter in fields the user can correct.
 export const STYLE_NAME = 'RMIT Harvard (Easy Cite)';
 export const REVIEW_HEADING = 'Review details';
 export const REVIEW_BUTTON = 'Review details';
@@ -66,6 +66,7 @@ export const LABELS: Record<DetailName, string> = {
     'accessed': 'Date you accessed it',
     'edition': 'Edition',
     'publisher-place': 'Place of publication',
+    'editor': 'Editors',
 };
 
 export const HINTS: Partial<Record<DetailName, string>> = {
@@ -74,14 +75,21 @@ export const HINTS: Partial<Record<DetailName, string>> = {
     'URL': 'The web address where you read the article.',
     'accessed': 'Day, month and year.',
     'edition': 'The number only, such as 2. RMIT Harvard leaves out a first edition.',
-    'publisher-place': 'The city. Not needed when the book has a DOI.',
+    'editor': 'Written like the authors: family name, a comma, then given names, with a semicolon between editors.',
+    'publisher-place': 'The city. Not needed when there is a DOI.',
 };
+
+// The tick box under Editors, and the tag Editors gets while it is ticked.
+export const NO_EDITORS = 'This book has no editors';
+export const NOT_APPLICABLE = 'Not applicable';
 
 // Under a book's Authors while they are Suggested, in place of the organisation note.
 export const SUGGESTED_NAMES_NOTE = 'Open Library does not say which part is the family name, so we took the last word of each name. Check them. If one is an organisation, type its name with no comma.';
 
 // A journal article's publisher is its website, so its words differ from a book's.
+// A chapter's container-title is the book it is in, not a journal.
 export function fieldLabel(name: DetailName, type: SourceType): string {
+    if (name === 'container-title' && type === 'chapter') return 'Book title';
     return name === 'publisher' && type === 'article-journal' ? 'Website name' : LABELS[name];
 }
 
@@ -113,10 +121,13 @@ export const GAP_WORDS: Partial<Record<DetailName, string>> = {
     'publisher-place': 'Place',
     accessed: 'Day Month Year',
     URL: 'URL',
+    editor: 'Editors',
 };
 
 // A journal article's publisher Gap says "Site name": RMIT prints "website" after it.
+// A chapter's container-title Gap says "Book title".
 export function gapWords(name: DetailName, type: SourceType): string {
+    if (name === 'container-title' && type === 'chapter') return 'Book title';
     return name === 'publisher' && type === 'article-journal' ? 'Site name' : GAP_WORDS[name] ?? name;
 }
 
