@@ -1,7 +1,7 @@
 // The Review view: the details of a journal article, a book, a chapter or a conference paper in fields the user can correct.
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
-import { RMIT_ARTICLE, RMIT_BOOK, RMIT_CHAPTER, RMIT_CONFERENCE } from '../details/details.ts';
+import { RMIT_NEEDS } from '../details/details.ts';
 import type { DetailName, Details, Needs, RequiredDetail } from '../details/details.ts';
 import { createEngine } from '../engine/engine.ts';
 import type { RenderEngine } from '../engine/engine.ts';
@@ -105,7 +105,10 @@ type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; 
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
 // because the fields stay in the page. After this, only the tags, the notes, the count, the extra rows and the preview change.
 export function openReview(answer: Answer, type: SourceType, lookedUp: Details): void {
-    const needs = type === 'book' ? RMIT_BOOK : type === 'chapter' ? RMIT_CHAPTER : type === 'paper-conference' ? RMIT_CONFERENCE : RMIT_ARTICLE;
+    // Only types with details reach here, so a missing list is a mistake in the code, not something to guess around.
+    const list = RMIT_NEEDS[type];
+    if (list === undefined) throw new Error(`No RMIT Harvard list for source type "${type}"`);
+    const needs: Needs = list; // the declared type, so the functions below need no check
     reviewView.replaceChildren();
 
     const h1 = document.createElement('h1');

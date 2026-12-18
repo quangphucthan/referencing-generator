@@ -63,3 +63,11 @@ export const RMIT_CONFERENCE: Needs = {
     notRequiredWhen: {},
     statedAbsence: {},
 };
+
+// Each source type that Review opens, with its list. A list's `type` equals its key (a test checks it).
+export const RMIT_NEEDS: Partial<Record<SourceType, Needs>> = {
+    'article-journal': RMIT_ARTICLE,
+    book: RMIT_BOOK,
+    chapter: RMIT_CHAPTER,
+    'paper-conference': RMIT_CONFERENCE,
+};
