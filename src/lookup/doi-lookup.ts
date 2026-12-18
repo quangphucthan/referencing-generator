@@ -1,81 +1,16 @@
-import { LOOKUP_TIMEOUT_MS } from './source-type.ts';
-import type { Classification, Failure, LookupResult } from './source-type.ts';
+import { dig, firstText, fullTitle, get, namesText } from './records.ts';
+import type { Classification, LookupResult } from './source-type.ts';
 import type { Details } from '../details/details.ts';
+import { findBook } from './find-book.ts';
+import { readEdition } from '../details/edition.ts';
 import { typeFromCrossref, typeFromDataCite, typeFromOtherRegistry } from './doi-type.ts';
 
-// One request. Gives back the status and the JSON body (undefined if the body is not JSON),
-// or a Failure. A 429 is "busy" for every service, so it is handled here once.
-export async function get(url: string, headers?: Record<string, string>): Promise<{ status: number; body: unknown } | { failure: Failure }> {
-    try {
-        const response = await fetch(url, { headers, signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS) });
-        if (response.status === 429) return { failure: 'busy' };
-        const body: unknown = await response.json().catch(() => undefined);
-        return { status: response.status, body };
-    } catch (error) {
-        // AbortSignal.timeout() makes fetch throw an error named TimeoutError.
-        return { failure: error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'unavailable' };
-    }
-}
-
-// Reads body.a.b.c without crashing when a part is missing: gives undefined instead.
-export function dig(value: unknown, ...keys: (string | number)[]): unknown {
-    for (const key of keys) {
-        if (typeof value !== 'object' || value === null) return undefined;
-        value = (value as Record<string | number, unknown>)[key];
-    }
-    return value;
-}
-
-// Crossref titles carry markup and entities (research.md). Gives clean text, or undefined when
-// the value is not text or nothing is left. The order matters: tags first, so that a "<" we
-// decode afterwards is not taken for a tag. "&amp;" goes last so "&amp;lt;" stays "&lt;".
-// A tag starts with a letter straight after the "<", so "p < 0.05" is left alone.
-// ponytail: dropping tags loses italics inside a title. Keep them if the engine needs them.
-export function clean(value: unknown): string | undefined {
-    if (typeof value !== 'string') return undefined;
-    const text = value
-        .replace(/<\/?[a-z][^<>]*>/gi, '')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&')
-        .replace(/\s+/g, ' ')
-        .trim();
-    return text === '' ? undefined : text;
-}
-
-// The subtitle is a separate field. Add it unless the title already holds it.
-export function fullTitle(title: string, subtitle: string | undefined): string {
-    return subtitle !== undefined && !title.toLowerCase().includes(subtitle.toLowerCase()) ? `${title}: ${subtitle}` : title;
-}
-
-// doi.org sends a string, Crossref's API sends an array of strings, and a year or a volume can be a number.
-// Gives clean text, or undefined.
-function firstText(value: unknown): string | undefined {
-    const item = Array.isArray(value) ? value[0] : value;
-    return clean(typeof item === 'number' ? String(item) : item);
-}
-
-// One author as the Authors field writes it: "Family, Given" or "Family, Given, Suffix". An organisation is
-// its name alone, in double quotes when it has a comma or semicolon so the names can be read back.
-// The name is in `family` (people, and DataCite organisations), `name` (Crossref) or `literal` (CSL).
-function authorText(author: unknown): string | undefined {
-    const family = clean(dig(author, 'family')) ?? clean(dig(author, 'name')) ?? clean(dig(author, 'literal'));
-    if (family === undefined) return undefined;
-    // A family name with a comma or semicolon is quoted, so it is read back as one name.
-    const name = /[,;]/.test(family) ? `"${family}"` : family;
-    const given = clean(dig(author, 'given'));
-    if (given === undefined) return name;
-    const suffix = clean(dig(author, 'suffix'));
-    return suffix === undefined ? `${name}, ${given}` : `${name}, ${given}, ${suffix}`;
-}
-
-// What a DOI record says about a journal article, as the text each Review field shows.
+// What a DOI record says about a journal article (and a chapter's author, year and title), as the text each Review field shows.
 // The record is doi.org's CSL JSON or Crossref's API `message`. A detail it lacks has no key.
 // `publisher` and `URL` are never read: for an article they mean the website name and the address
 // the user read, and the record knows neither. The DOI is the one we looked up, because the record changes its case.
 export function detailsFromRecord(record: unknown, doi: string): Details {
-    const list = dig(record, 'author');
-    const authors = Array.isArray(list) ? list.map(authorText).filter((author) => author !== undefined) : [];
+    const author = namesText(dig(record, 'author'));
     const title = firstText(dig(record, 'title'));
     const number = firstText(dig(record, 'article-number'));
     const page = firstText(dig(record, 'page'));
@@ -86,7 +21,7 @@ export function detailsFromRecord(record: unknown, doi: string): Details {
 
     // The spreads add a key only when there is a value. A page that repeats the article number is left out.
     return {
-        ...(authors.length > 0 && { author: authors.join('; ') }),
+        ...(author !== undefined && { author }),
         ...(issued !== undefined && { issued }),
         ...(title !== undefined && { title: fullTitle(title, firstText(dig(record, 'subtitle'))) }),
         ...(container !== undefined && { 'container-title': container }),
@@ -98,13 +33,42 @@ export function detailsFromRecord(record: unknown, doi: string): Details {
     };
 }
 
-// A journal article with no flag (a preprint is flagged) gets its details from the record.
+// A journal article or a chapter with no flag (a preprint is flagged) gets its details from the record.
 export function givesDetails(result: Classification): boolean {
-    return result.type === 'article-journal' && result.flag === undefined;
+    return (result.type === 'article-journal' || result.type === 'chapter') && result.flag === undefined;
 }
 
-function withDetails(result: Classification, record: unknown, doi: string): LookupResult {
-    return givesDetails(result) ? { ...result, details: detailsFromRecord(record, doi) } : result;
+async function withDetails(result: Classification, record: unknown, doi: string): Promise<LookupResult> {
+    if (!givesDetails(result)) return result;
+    if (result.type === 'article-journal') return { ...result, details: detailsFromRecord(record, doi) };
+
+    // A chapter's book is in another record, found by the ISBN. With no ISBN there is no second request.
+    const isbn = firstText(dig(record, 'ISBN'));
+    const book = isbn === undefined ? undefined : await findBook(isbn);
+
+    // Only these three suit a chapter: the rest of detailsFromRecord (volume, pages...) does not.
+    const { author, issued, title } = detailsFromRecord(record, doi);
+    const editor = book?.editor ?? namesText(dig(record, 'editor'));
+    // With an ISSN, the record's first title is the series, not the book.
+    const container = book?.title ?? (firstText(dig(record, 'ISSN')) === undefined ? firstText(dig(record, 'container-title')) : undefined);
+    const editionText = firstText(dig(record, 'edition-number'));
+    const editionNumber = editionText === undefined ? undefined : readEdition(editionText);
+    const publisher = firstText(dig(record, 'publisher'));
+    const place = firstText(dig(record, 'publisher-location'));
+    return {
+        ...result,
+        details: {
+            ...(author !== undefined && { author }),
+            ...(issued !== undefined && { issued }),
+            ...(title !== undefined && { title }),
+            ...(editor !== undefined && { editor }),
+            ...(container !== undefined && { 'container-title': container }),
+            ...(editionNumber !== undefined && editionNumber > 1 && { edition: String(editionNumber) }),
+            ...(publisher !== undefined && { publisher }),
+            ...(place !== undefined && { 'publisher-place': place }),
+            DOI: doi,
+        },
+    };
 }
 
 const unavailable: LookupResult = { failure: 'unavailable' };

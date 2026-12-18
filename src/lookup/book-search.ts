@@ -1,4 +1,4 @@
-import { get } from './doi-lookup.ts';
+import { get } from './records.ts';
 import type { SearchResult, Match } from './source-type.ts';
 
 // One book in Open Library's answer. A `?` means the detail can be missing.

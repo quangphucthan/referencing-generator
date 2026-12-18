@@ -17,11 +17,11 @@ public/                          # Served to the browser
 src/
   page/                          # The browser side: the two views
     find-screen.ts               # Handles the "Look up" click and choosing a match, and draws the answer
-    review-screen.ts             # "Review details": a journal article's or a book's details in editable fields, how the reference reads, and Copy
+    review-screen.ts             # "Review details": the details of a journal article, a book or a chapter in editable fields, how the reference reads, and Copy
     copy-reference.ts            # Puts the reference on the clipboard, as rich and plain text
     wording.ts                   # Every answer, label and error message the page shows
   details/                       # What a source has, and what the style still needs
-    details.ts                   # The details, and RMIT Harvard's lists for a journal article and a book
+    details.ts                   # The details, and RMIT Harvard's lists for a journal article, a book and a chapter
     missing-details.ts           # Which required details are missing
     author-names.ts              # Reads the Authors field into people and organisations
     edition.ts                   # The number of an edition, from text such as "2nd ed."
@@ -29,7 +29,9 @@ src/
     classify.ts                  # Start here: ties the files below together
     read-input.ts, isbn.ts       # What was pasted (DOI, ISBN, web address, title)
     book-site.ts                 # Open Library and Google Books addresses are books
-    doi-lookup.ts                # Asks doi.org, DataCite and Crossref. Also gives a journal article's details
+    records.ts                   # Asks a lookup service for a record, and reads it safely
+    doi-lookup.ts                # Asks doi.org, DataCite and Crossref. Also gives a journal article's or a chapter's details
+    find-book.ts                 # The book a chapter is in: its title and editors, from Crossref
     isbn-lookup.ts               # Asks Open Library. Also gives a book's details
     doi-type.ts, page-tags.ts    # The source type from a DOI record or a page's tags
     source-type.ts               # The seven source types (named by their CSL type), flags and levels
@@ -99,6 +101,7 @@ Every style formats the same six fictional sources (S1–S6). The entries were c
 - **The app supplies short titles and journal abbreviations.** citeproc doesn't shorten titles for Chicago short notes or abbreviate journal names for IEEE.
 - **Sources not cited in the text drop out of the reference list** unless the app registers them separately.
 - **Don't use the published `rmit-university-harvard.csl` unpatched.** It follows superseded rules. The live RMIT Easy Cite guide is the authority.
+- **A chapter's DOI record can name the series as the book title**, and rarely names the editors. With an ISSN, its `container-title` is the series. Take both from the book's own record, found by the ISBN.
 - **"Harvard" is not one style.** Cite Them Right and RMIT Harvard differ in "et al." thresholds, author names, page locators and DOI format. Keep them as separate named styles.
 - **Chicago 17 and 18 have different author limits**, so the edition is part of the style's identity.
 - **Two maintained styles lag their guides.** The app follows the IEEE Reference Guide V 3.28.2025 and Cite Them Right's 13th edition (2025). `ieee.csl` and `harvard-cite-them-right.csl` target older editions, so patch both.

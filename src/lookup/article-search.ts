@@ -1,4 +1,4 @@
-import { clean, dig, fullTitle, get } from './doi-lookup.ts';
+import { clean, dig, fullTitle, get } from './records.ts';
 import { typeFromCrossref } from './doi-type.ts';
 import type { Match, SearchResult } from './source-type.ts';
 

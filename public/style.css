@@ -273,6 +273,9 @@ button {
 /* The border, not the outline: the outline is the focus ring. */
 .review-field[data-tag="Missing"] input,
 .review-field[data-tag="Missing"] textarea { border: 1.5px dashed var(--check); }
+/* No display here: [hidden] must still win, or the box could not hide. */
+.no-editors { margin-top: var(--space-2); font-weight: 400; }
+.no-editors input { margin: 0 var(--space-2) 0 0; }
 
 /* Where the browser supports field-sizing, the box grows with its text, up to a limit. */
 textarea {

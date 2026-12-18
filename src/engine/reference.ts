@@ -37,12 +37,13 @@ export function renderReference(engine: RenderEngine, typed: Details, needs: Nee
         else if (number !== undefined) printed.edition = String(number);
     }
 
-    const { author, issued, accessed, ...others } = printed;
+    const { author, editor, issued, accessed, ...others } = printed;
     const item = {
         id: 'preview',
         type: needs.type,
         ...others,
         ...(author && { author: readAuthors(author) }),
+        ...(editor && { editor: readAuthors(editor) }), // editors are written like authors
         // Only four digits are surely a year. "2021a" or "in press" is printed as typed.
         ...(issued && { issued: /^\d{4}$/.test(issued) ? { 'date-parts': [[Number(issued)]] } : { literal: issued } }),
         ...(accessed && { accessed: { literal: accessed } }),

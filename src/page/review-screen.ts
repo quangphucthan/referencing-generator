@@ -1,8 +1,8 @@
-// The Review view: the details of a journal article or a book in fields the user can correct.
+// The Review view: the details of a journal article, a book or a chapter in fields the user can correct.
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
-import { RMIT_ARTICLE, RMIT_BOOK } from '../details/details.ts';
-import type { DetailName, Details, RequiredDetail } from '../details/details.ts';
+import { RMIT_ARTICLE, RMIT_BOOK, RMIT_CHAPTER } from '../details/details.ts';
+import type { DetailName, Details, Needs, RequiredDetail } from '../details/details.ts';
 import { createEngine } from '../engine/engine.ts';
 import type { RenderEngine } from '../engine/engine.ts';
 import { missingDetails } from '../details/missing-details.ts';
@@ -15,7 +15,7 @@ import type { SourceType } from '../lookup/source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
     fieldLabel, HINTS, SUGGESTED_NAMES_NOTE, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
-    gapWords, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine,
+    gapWords, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine, NO_EDITORS, NOT_APPLICABLE,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
 
@@ -81,7 +81,7 @@ if (location.hash !== '') history.replaceState(null, '', location.pathname + loc
 addEventListener('hashchange', showView);
 
 const SHORT: DetailName[] = ['volume', 'issue', 'page'];
-const TALL: Partial<Record<DetailName, number>> = { author: 3, title: 2 }; // these two are textareas, with this many rows
+const TALL: Partial<Record<DetailName, number>> = { author: 3, title: 2, editor: 2 }; // these are textareas, with this many rows
 
 // The engine is loaded once and kept, so the style files are fetched the first time Review opens.
 // A failed load is forgotten (see drawPreview), so the next change to a field tries again.
@@ -105,7 +105,7 @@ type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; 
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
 // because the fields stay in the page. After this, only the tags, the notes, the count, the extra rows and the preview change.
 export function openReview(answer: Answer, type: SourceType, lookedUp: Details): void {
-    const needs = type === 'book' ? RMIT_BOOK : RMIT_ARTICLE;
+    const needs = type === 'book' ? RMIT_BOOK : type === 'chapter' ? RMIT_CHAPTER : RMIT_ARTICLE;
     reviewView.replaceChildren();
 
     const h1 = document.createElement('h1');
@@ -156,7 +156,9 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
     const check = document.createElement('section');
     const fields = new Map<DetailName, Field>();
     let yearNote: HTMLElement | undefined;
-    let authorNote: HTMLElement | undefined;
+    const notes = new Map<DetailName, HTMLElement>(); // the organisation notes, for Authors and Editors
+    let tickBox: HTMLInputElement | undefined; // under Editors: this book has no editors
+    let noEditorsLabel: HTMLLabelElement | undefined;
     let shortFields: HTMLElement | undefined;
 
     for (const name of needs.fields) {
@@ -201,15 +203,30 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
             row.append(yearNote);
             described.push(yearNote.id);
         }
-        if (name === 'author') {
-            authorNote = document.createElement('p');
-            authorNote.className = 'hint';
-            authorNote.id = 'review-author-note';
-            row.append(authorNote);
-            described.push(authorNote.id);
+        if (name === 'author' || name === 'editor') {
+            const p = document.createElement('p');
+            p.className = 'hint';
+            p.id = `review-${name}-note`;
+            row.append(p);
+            described.push(p.id);
+            notes.set(name, p);
         }
         input.setAttribute('aria-describedby', described.join(' '));
         row.append(input);
+        if (name === 'editor') {
+            // The label holds the box, so the box is named by its own words and not by the Editors label.
+            tickBox = document.createElement('input');
+            tickBox.type = 'checkbox';
+            tickBox.id = 'review-no-editors';
+            const boxLabel = document.createElement('label');
+            boxLabel.className = 'no-editors';
+            boxLabel.append(tickBox, NO_EDITORS);
+            row.append(boxLabel);
+            noEditorsLabel = boxLabel;
+            // As soon as a name is typed, not when the user leaves the field: pressing Tab would move the
+            // cursor to the box just as it hides, and the cursor would be lost.
+            input.addEventListener('input', () => { boxLabel.hidden = readAuthors(input.value).length > 0; });
+        }
         fields.set(name, { input, row, tag });
 
         // The three short fields sit side by side, in one row per group.
@@ -256,10 +273,10 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
     }
 
     // DOMParser runs no scripts and loads no images. Any error leaves the fields working.
-    async function drawPreview(now: Details, missing: RequiredDetail[]): Promise<void> {
+    async function drawPreview(now: Details, missing: RequiredDetail[], listed: Needs): Promise<void> {
         try {
             const engine = await loadEngine();
-            const reference = renderReference(engine, now, needs);
+            const reference = renderReference(engine, now, listed);
             const parsed = new DOMParser().parseFromString(reference.html, 'text/html');
             // One Gap per missing entry, in order. A group such as page and number shows its first detail.
             const gaps = missing.map((entry): GapInfo => {
@@ -293,7 +310,11 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
         const now: Details = {};
         for (const [name, field] of fields) now[name] = field.input.value.trim(); // only spaces is empty
         if (readAuthors(now.author ?? '').length === 0) now.author = ''; // a lone ";" holds no name
-        const missing = missingDetails(now, needs);
+        if (now.editor !== undefined && readAuthors(now.editor).length === 0) now.editor = ''; // a lone ";" holds no name
+        // A ticked box means no editors, but only while the field is empty. Then Editors is not needed for this review.
+        const noEditors = tickBox?.checked === true && now.editor === '';
+        const current: Needs = noEditors ? { ...needs, required: needs.required.filter((detail) => detail !== 'editor') } : needs;
+        const missing = missingDetails(now, current);
         const missingNames = missing.flat();
 
         let authorTag = '';
@@ -302,7 +323,7 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
             // ponytail: a book's authors come only from Open Library, so the lookup need not say they are guessed
             // until a book can come from a DOI.
             const suggested = needs.type === 'book' && name === 'author';
-            const tag = fieldTag(now[name] ?? '', lookedUp[name], isMissing, suggested);
+            const tag = name === 'editor' && noEditors ? NOT_APPLICABLE : fieldTag(now[name] ?? '', lookedUp[name], isMissing, suggested);
             if (name === 'author') authorTag = tag;
             field.row.dataset.tag = tag;
             // A missing detail's tag carries its Gap's number. Pages and Article number share one.
@@ -314,20 +335,23 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
         }
         if (yearNote) yearNote.textContent = now.issued === '' ? NO_YEAR_NOTE : '';
 
+        // The box shows only while Editors is empty. With names in the field it is hidden and ignored.
+        if (noEditorsLabel) noEditorsLabel.hidden = now.editor !== '';
+
         // Names read as organisations, except the ones the lookup itself gave as organisations.
         const organisations = (text: string) => readAuthors(text).flatMap((name) => 'literal' in name ? [name.literal] : []);
-        const looked = organisations(lookedUp.author ?? '');
-        const typedOrganisations = organisations(now.author ?? '').filter((name) => !looked.includes(name));
-        if (authorNote) {
-            if (authorTag === 'Suggested') authorNote.textContent = SUGGESTED_NAMES_NOTE;
-            else authorNote.textContent = typedOrganisations.length === 0 ? '' : organisationNote(typedOrganisations);
+        for (const [name, note] of notes) {
+            const looked = organisations(lookedUp[name] ?? '');
+            const typed = organisations(now[name] ?? '').filter((organisation) => !looked.includes(organisation));
+            if (name === 'author' && authorTag === 'Suggested') note.textContent = SUGGESTED_NAMES_NOTE;
+            else note.textContent = typed.length === 0 ? '' : organisationNote(typed);
         }
 
         const line = missingLine(missing.length);
         if (count.textContent !== line) count.textContent = line;
 
         // Not awaited: the tags and the count never wait for the network. drawPreview catches its own errors.
-        drawPreview(now, missing);
+        drawPreview(now, missing, current);
     }
     refresh();
 

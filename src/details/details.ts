@@ -2,10 +2,10 @@
 import type { SourceType } from '../lookup/source-type.ts';
 
 // Named as in CSL. `issued` is the year, `number` the article number. `publisher` is a journal
-// article's website name (no style prints a journal's publisher), and a book's publisher.
+// article's website name (no style prints a journal's publisher), and a book's or chapter's publisher.
 export type DetailName =
     | 'author' | 'issued' | 'title' | 'container-title' | 'volume' | 'issue' | 'page' | 'number'
-    | 'DOI' | 'publisher' | 'URL' | 'accessed' | 'edition' | 'publisher-place';
+    | 'DOI' | 'publisher' | 'URL' | 'accessed' | 'edition' | 'publisher-place' | 'editor';
 
 // Each detail is the text its field shows. A detail the source doesn't have has no key, or is ''.
 export type Details = Partial<Record<DetailName, string>>;
@@ -37,6 +37,16 @@ export const RMIT_BOOK: Needs = {
     type: 'book',
     fields: ['author', 'issued', 'title', 'edition', 'publisher', 'publisher-place', 'DOI'],
     required: ['author', 'issued', 'title', 'publisher', 'publisher-place'],
+    notRequiredWhen: { 'publisher-place': 'DOI' },
+    statedAbsence: { issued: 'n.d.' },
+};
+
+// RMIT Harvard, a chapter in an edited book. From RMIT's own guide, read 2026-11-27. It has no pages,
+// because RMIT's chapter rule has none. Its "n.d." is by analogy, as for a book.
+export const RMIT_CHAPTER: Needs = {
+    type: 'chapter',
+    fields: ['author', 'issued', 'title', 'editor', 'container-title', 'edition', 'publisher', 'publisher-place', 'DOI'],
+    required: ['author', 'issued', 'title', 'editor', 'container-title', 'publisher', 'publisher-place'],
     notRequiredWhen: { 'publisher-place': 'DOI' },
     statedAbsence: { issued: 'n.d.' },
 };
