@@ -1,11 +1,12 @@
 import { dig, firstText, fullTitle, get, namesText } from './records.ts';
 import type { Classification, LookupResult } from './source-type.ts';
 import type { Details } from '../details/details.ts';
+import { conferenceDates } from './conference-dates.ts';
 import { findBook } from './find-book.ts';
 import { readEdition } from '../details/edition.ts';
 import { typeFromCrossref, typeFromDataCite, typeFromOtherRegistry } from './doi-type.ts';
 
-// What a DOI record says about a journal article (and a chapter's author, year and title), as the text each Review field shows.
+// What a DOI record says about a journal article (and a chapter's or a conference paper's author and title), as the text each Review field shows.
 // The record is doi.org's CSL JSON or Crossref's API `message`. A detail it lacks has no key.
 // `publisher` and `URL` are never read: for an article they mean the website name and the address
 // the user read, and the record knows neither. The DOI is the one we looked up, because the record changes its case.
@@ -33,14 +34,48 @@ export function detailsFromRecord(record: unknown, doi: string): Details {
     };
 }
 
-// A journal article or a chapter with no flag (a preprint is flagged) gets its details from the record.
+// A journal article, a chapter or a conference paper with no flag (a preprint is flagged) gets its details from the record.
 export function givesDetails(result: Classification): boolean {
-    return (result.type === 'article-journal' || result.type === 'chapter') && result.flag === undefined;
+    return (result.type === 'article-journal' || result.type === 'chapter' || result.type === 'paper-conference') && result.flag === undefined;
+}
+
+// A date's [year, month, day] from Crossref's `date-parts`, or undefined when it is not a list of numbers.
+function parts(date: unknown): number[] | undefined {
+    const list = dig(date, 'date-parts', 0);
+    return Array.isArray(list) && list.every((n) => typeof n === 'number') ? list : undefined;
 }
 
 async function withDetails(result: Classification, record: unknown, doi: string): Promise<LookupResult> {
     if (!givesDetails(result)) return result;
     if (result.type === 'article-journal') return { ...result, details: detailsFromRecord(record, doi) };
+
+    if (result.type === 'paper-conference') {
+        // doi.org gives the event as text only, so the full record comes from Crossref. A record with an event
+        // object is already Crossref's own. If Crossref fails, the record we have is used.
+        let full = record;
+        if (typeof dig(record, 'event') !== 'object' || dig(record, 'event') === null) {
+            const answer = await get(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+            const message = 'failure' in answer || answer.status !== 200 ? undefined : dig(answer.body, 'message');
+            if (typeof message === 'object' && message !== null) full = message;
+        }
+
+        // Only author and title: the record's year is the publication date, not the conference's.
+        const { author, title } = detailsFromRecord(full, doi);
+        const event = dig(full, 'event');
+        const eventTitle = typeof event === 'string' ? firstText(event) : firstText(dig(event, 'name'));
+        const place = firstText(dig(event, 'location'))?.split(',')[0].trim();
+        const issued = conferenceDates(parts(dig(event, 'start')), parts(dig(event, 'end')));
+        return {
+            ...result,
+            details: {
+                ...(author !== undefined && { author }),
+                ...(issued !== undefined && { issued }),
+                ...(title !== undefined && { title }),
+                ...(eventTitle !== undefined && { 'event-title': eventTitle }),
+                ...(place && { 'event-place': place }),
+            },
+        };
+    }
 
     // A chapter's book is in another record, found by the ISBN. With no ISBN there is no second request.
     const isbn = firstText(dig(record, 'ISBN'));

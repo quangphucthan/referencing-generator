@@ -43,6 +43,8 @@ export function renderReference(engine: RenderEngine, typed: Details, needs: Nee
         type: needs.type,
         ...others,
         ...(author && { author: readAuthors(author) }),
+        // CSL's event-title is read by the style as `event`.
+        ...(printed['event-title'] && { event: printed['event-title'] }),
         ...(editor && { editor: readAuthors(editor) }), // editors are written like authors
         // Only four digits are surely a year. "2021a" or "in press" is printed as typed.
         ...(issued && { issued: /^\d{4}$/.test(issued) ? { 'date-parts': [[Number(issued)]] } : { literal: issued } }),

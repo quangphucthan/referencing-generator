@@ -3,9 +3,11 @@ import type { SourceType } from '../lookup/source-type.ts';
 
 // Named as in CSL. `issued` is the year, `number` the article number. `publisher` is a journal
 // article's website name (no style prints a journal's publisher), and a book's or chapter's publisher.
+// `event-title` is a conference paper's conference name, `event-place` its city and `source` the database name.
 export type DetailName =
     | 'author' | 'issued' | 'title' | 'container-title' | 'volume' | 'issue' | 'page' | 'number'
-    | 'DOI' | 'publisher' | 'URL' | 'accessed' | 'edition' | 'publisher-place' | 'editor';
+    | 'DOI' | 'publisher' | 'URL' | 'accessed' | 'edition' | 'publisher-place' | 'editor'
+    | 'event-title' | 'event-place' | 'source';
 
 // Each detail is the text its field shows. A detail the source doesn't have has no key, or is ''.
 export type Details = Partial<Record<DetailName, string>>;
@@ -49,4 +51,15 @@ export const RMIT_CHAPTER: Needs = {
     required: ['author', 'issued', 'title', 'editor', 'container-title', 'publisher', 'publisher-place'],
     notRequiredWhen: { 'publisher-place': 'DOI' },
     statedAbsence: { issued: 'n.d.' },
+};
+
+// RMIT Harvard, a conference paper from a library database. From RMIT's guide, "Published conference paper from
+// a Library database", read 2026-12-18. No "n.d." and no DOI, because RMIT's conference rules have neither:
+// a missing conference date is a Gap.
+export const RMIT_CONFERENCE: Needs = {
+    type: 'paper-conference',
+    fields: ['author', 'issued', 'title', 'event-title', 'event-place', 'accessed', 'source'],
+    required: ['author', 'issued', 'title', 'event-title', 'event-place', 'accessed', 'source'],
+    notRequiredWhen: {},
+    statedAbsence: {},
 };

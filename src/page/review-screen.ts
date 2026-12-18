@@ -1,7 +1,7 @@
-// The Review view: the details of a journal article, a book or a chapter in fields the user can correct.
+// The Review view: the details of a journal article, a book, a chapter or a conference paper in fields the user can correct.
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
-import { RMIT_ARTICLE, RMIT_BOOK, RMIT_CHAPTER } from '../details/details.ts';
+import { RMIT_ARTICLE, RMIT_BOOK, RMIT_CHAPTER, RMIT_CONFERENCE } from '../details/details.ts';
 import type { DetailName, Details, Needs, RequiredDetail } from '../details/details.ts';
 import { createEngine } from '../engine/engine.ts';
 import type { RenderEngine } from '../engine/engine.ts';
@@ -14,7 +14,7 @@ import { LOOKUP_TIMEOUT_MS } from '../lookup/source-type.ts';
 import type { SourceType } from '../lookup/source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
-    fieldLabel, HINTS, SUGGESTED_NAMES_NOTE, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
+    fieldLabel, fieldHint, SUGGESTED_NAMES_NOTE, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
     gapWords, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine, NO_EDITORS, NOT_APPLICABLE,
 } from './wording.ts';
 import type { Answer } from './wording.ts';
@@ -105,7 +105,7 @@ type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; 
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
 // because the fields stay in the page. After this, only the tags, the notes, the count, the extra rows and the preview change.
 export function openReview(answer: Answer, type: SourceType, lookedUp: Details): void {
-    const needs = type === 'book' ? RMIT_BOOK : type === 'chapter' ? RMIT_CHAPTER : RMIT_ARTICLE;
+    const needs = type === 'book' ? RMIT_BOOK : type === 'chapter' ? RMIT_CHAPTER : type === 'paper-conference' ? RMIT_CONFERENCE : RMIT_ARTICLE;
     reviewView.replaceChildren();
 
     const h1 = document.createElement('h1');
@@ -187,7 +187,7 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
 
         // The tag, the hint and the year note all describe the field.
         const described = [tag.id];
-        const hint = HINTS[name];
+        const hint = fieldHint(name, needs.type);
         if (hint !== undefined) {
             const p = document.createElement('p');
             p.className = 'hint';
@@ -320,9 +320,10 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
         let authorTag = '';
         for (const [name, field] of fields) {
             const isMissing = missingNames.includes(name);
-            // ponytail: a book's authors come only from Open Library, so the lookup need not say they are guessed
-            // until a book can come from a DOI.
-            const suggested = needs.type === 'book' && name === 'author';
+            // Two looked-up details are always the app's guess: a book's authors turned round (Open Library has
+            // no family names), and a conference paper's city cut from its place.
+            // ponytail: decided by type here. Once books can also come from a DOI, the lookup must say which it guessed.
+            const suggested = (needs.type === 'book' && name === 'author') || (needs.type === 'paper-conference' && name === 'event-place');
             const tag = name === 'editor' && noEditors ? NOT_APPLICABLE : fieldTag(now[name] ?? '', lookedUp[name], isMissing, suggested);
             if (name === 'author') authorTag = tag;
             field.row.dataset.tag = tag;
@@ -333,7 +334,7 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
             // in "Fill in or leave open" never hides, or its group would be left with only a heading.
             if (needs.notRequiredWhen[name] !== undefined && !missingAtStart.includes(name)) field.row.hidden = tag === '';
         }
-        if (yearNote) yearNote.textContent = now.issued === '' ? NO_YEAR_NOTE : '';
+        if (yearNote) yearNote.textContent = needs.statedAbsence.issued !== undefined && now.issued === '' ? NO_YEAR_NOTE : '';
 
         // The box shows only while Editors is empty. With names in the field it is hidden and ignored.
         if (noEditorsLabel) noEditorsLabel.hidden = now.editor !== '';
