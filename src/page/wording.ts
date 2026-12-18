@@ -37,7 +37,7 @@ export const ARTICLES_FAILED = 'We could not search for articles and other works
 export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
 export const BACK_BUTTON = 'Back to the matches';
 
-// The Review view: the details of a journal article, a book or a chapter in fields the user can correct.
+// The Review view: the details of a journal article, a book, a chapter or a conference paper in fields the user can correct.
 export const STYLE_NAME = 'RMIT Harvard (Easy Cite)';
 export const REVIEW_HEADING = 'Review details';
 export const REVIEW_BUTTON = 'Review details';
@@ -67,6 +67,9 @@ export const LABELS: Record<DetailName, string> = {
     'edition': 'Edition',
     'publisher-place': 'Place of publication',
     'editor': 'Editors',
+    'event-title': 'Conference name',
+    'event-place': 'City',
+    'source': 'Database name',
 };
 
 export const HINTS: Partial<Record<DetailName, string>> = {
@@ -77,6 +80,8 @@ export const HINTS: Partial<Record<DetailName, string>> = {
     'edition': 'The number only, such as 2. RMIT Harvard leaves out a first edition.',
     'editor': 'Written like the authors: family name, a comma, then given names, with a semicolon between editors.',
     'publisher-place': 'The city. Not needed when there is a DOI.',
+    'event-place': 'The city where it was held, such as Sharjah. A looked-up place is cut at its first comma, so check it.',
+    'source': 'The library database you read it in, such as IEEE Xplore.',
 };
 
 // The tick box under Editors, and the tag Editors gets while it is ticked.
@@ -86,11 +91,26 @@ export const NOT_APPLICABLE = 'Not applicable';
 // Under a book's Authors while they are Suggested, in place of the organisation note.
 export const SUGGESTED_NAMES_NOTE = 'Open Library does not say which part is the family name, so we took the last word of each name. Check them. If one is an organisation, type its name with no comma.';
 
-// A journal article's publisher is its website, so its words differ from a book's.
-// A chapter's container-title is the book it is in, not a journal.
+// Words that differ for one source type. Anything not here comes from LABELS, GAP_WORDS and HINTS.
+// A journal article's publisher is its website. A chapter's container-title is the book it is in, not a journal.
+// A conference paper's issued is the date of the conference, not a year.
+type WordsFor = Partial<Record<DetailName, string>>;
+const TYPE_WORDS: Partial<Record<SourceType, { labels?: WordsFor; gaps?: WordsFor; hints?: WordsFor }>> = {
+    'article-journal': { labels: { publisher: 'Website name' }, gaps: { publisher: 'Site name' } },
+    chapter: { labels: { 'container-title': 'Book title' }, gaps: { 'container-title': 'Book title' } },
+    'paper-conference': {
+        labels: { issued: 'Conference date' },
+        gaps: { issued: 'Conference date' },
+        hints: { issued: 'Day, month and year it was held, such as 3-5 November 2020.' },
+    },
+};
+
 export function fieldLabel(name: DetailName, type: SourceType): string {
-    if (name === 'container-title' && type === 'chapter') return 'Book title';
-    return name === 'publisher' && type === 'article-journal' ? 'Website name' : LABELS[name];
+    return TYPE_WORDS[type]?.labels?.[name] ?? LABELS[name];
+}
+
+export function fieldHint(name: DetailName, type: SourceType): string | undefined {
+    return TYPE_WORDS[type]?.hints?.[name] ?? HINTS[name];
 }
 
 // The small tag by a field. Missing wins. A field that is empty but not missing has no tag. Spaces and
@@ -122,13 +142,14 @@ export const GAP_WORDS: Partial<Record<DetailName, string>> = {
     accessed: 'Day Month Year',
     URL: 'URL',
     editor: 'Editors',
+    'event-title': 'Conference name',
+    'event-place': 'City',
+    source: 'Database name',
 };
 
-// A journal article's publisher Gap says "Site name": RMIT prints "website" after it.
-// A chapter's container-title Gap says "Book title".
+// A Gap's words by type are in TYPE_WORDS: "Site name" for an article's publisher, since RMIT prints "website" after it.
 export function gapWords(name: DetailName, type: SourceType): string {
-    if (name === 'container-title' && type === 'chapter') return 'Book title';
-    return name === 'publisher' && type === 'article-journal' ? 'Site name' : GAP_WORDS[name] ?? name;
+    return TYPE_WORDS[type]?.gaps?.[name] ?? GAP_WORDS[name] ?? name;
 }
 
 // The Gap's accessible name: n is its place in the list of missing details.
