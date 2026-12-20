@@ -4,6 +4,8 @@ import type { SourceType } from '../lookup/source-type.ts';
 // Named as in CSL. `issued` is the year, `number` the article number. `publisher` is a journal
 // article's website name (no style prints a journal's publisher), and a book's or chapter's publisher.
 // `event-title` is a conference paper's conference name, `event-place` its city and `source` the database name.
+// For a report, `number` is the report number, `publisher` the website's name (or the government agency, for a
+// government report) and `publisher-place` the government's name.
 export type DetailName =
     | 'author' | 'issued' | 'title' | 'container-title' | 'volume' | 'issue' | 'page' | 'number'
     | 'DOI' | 'publisher' | 'URL' | 'accessed' | 'edition' | 'publisher-place' | 'editor'
@@ -64,10 +66,28 @@ export const RMIT_CONFERENCE: Needs = {
     statedAbsence: {},
 };
 
+// RMIT Harvard, a report on an organisation's website. From RMIT's own guide, read 2026-12-20. "n.d." is RMIT's
+// general rule for the reference list. `publisher-place` has a field but is not required here: it is only for a
+// government report, so the page hides it until the user says the report is one.
+export const RMIT_REPORT: Needs = {
+    type: 'report',
+    fields: ['author', 'issued', 'title', 'number', 'publisher', 'publisher-place', 'accessed', 'URL'],
+    required: ['author', 'issued', 'title', 'publisher', 'accessed', 'URL'],
+    notRequiredWhen: {},
+    statedAbsence: { issued: 'n.d.' },
+};
+
+// RMIT Harvard, a government report: the same, with the government's name needed after the agency.
+export const RMIT_GOVERNMENT_REPORT: Needs = {
+    ...RMIT_REPORT,
+    required: ['author', 'issued', 'title', 'publisher', 'publisher-place', 'accessed', 'URL'],
+};
+
 // Each source type that Review opens, with its list. A list's `type` equals its key (a test checks it).
 export const RMIT_NEEDS: Partial<Record<SourceType, Needs>> = {
     'article-journal': RMIT_ARTICLE,
     book: RMIT_BOOK,
     chapter: RMIT_CHAPTER,
     'paper-conference': RMIT_CONFERENCE,
+    report: RMIT_REPORT,
 };

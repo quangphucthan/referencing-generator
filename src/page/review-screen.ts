@@ -1,7 +1,7 @@
-// The Review view: the details of a journal article, a book, a chapter or a conference paper in fields the user can correct.
+// The Review view: the details of a journal article, a book, a chapter, a conference paper or a report in fields the user can correct.
 // It is a second view in the same page. The address decides which view shows: "#review" shows
 // Review (when one is open), anything else shows Find, so the browser's Back and Forward work.
-import { RMIT_NEEDS } from '../details/details.ts';
+import { RMIT_NEEDS, RMIT_GOVERNMENT_REPORT } from '../details/details.ts';
 import type { DetailName, Details, Needs, RequiredDetail } from '../details/details.ts';
 import { createEngine } from '../engine/engine.ts';
 import type { RenderEngine } from '../engine/engine.ts';
@@ -15,9 +15,9 @@ import type { SourceType } from '../lookup/source-type.ts';
 import {
     fieldTag, missingLine, REVIEW_HEADING, REVIEW_PAGE_TITLE, REVIEW_INTRO, GROUP_FILL_IN, GROUP_CHECK,
     fieldLabel, fieldHint, SUGGESTED_NAMES_NOTE, NO_YEAR_NOTE, BACK_TO_FIND, PREVIEW_HEADING, STYLE_NAME, PREVIEW_LOADING, PREVIEW_FAILED,
-    gapWords, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine, NO_EDITORS, NOT_APPLICABLE,
+    gapWords, gapName, organisationNote, COPY_BUTTON, COPY_FAILED, copyCaveat, copiedLine, NO_EDITORS, NOT_APPLICABLE, GOVERNMENT_REPORT,
 } from './wording.ts';
-import type { Answer } from './wording.ts';
+import type { Answer, WordsType } from './wording.ts';
 
 const findView = document.getElementById('find-view') as HTMLElement;
 const reviewView = document.getElementById('review-view') as HTMLElement;
@@ -102,6 +102,17 @@ function loadEngine(): Promise<RenderEngine> {
 type GapInfo = { name: DetailName; words: string }; // the detail whose field a Gap goes to, and the words it shows
 type Field = { input: HTMLInputElement | HTMLTextAreaElement; row: HTMLElement; tag: HTMLElement };
 
+// A tick box and its label. The label holds the box, so the box is named by its own words and not by the field's label.
+function tickBoxWithLabel(id: string, words: string): { box: HTMLInputElement; label: HTMLLabelElement } {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.id = id;
+    const label = document.createElement('label');
+    label.className = 'tick-label';
+    label.append(box, words);
+    return { box, label };
+}
+
 // Builds the fields once, then goes to Review. Typed values stay while the user goes back and returns,
 // because the fields stay in the page. After this, only the tags, the notes, the count, the extra rows and the preview change.
 export function openReview(answer: Answer, type: SourceType, lookedUp: Details): void {
@@ -162,6 +173,9 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
     const notes = new Map<DetailName, HTMLElement>(); // the organisation notes, for Authors and Editors
     let tickBox: HTMLInputElement | undefined; // under Editors: this book has no editors
     let noEditorsLabel: HTMLLabelElement | undefined;
+    let governmentBox: HTMLInputElement | undefined; // under a report's website name: this is a government report
+    let publisherLabel: HTMLLabelElement | undefined; // its words change with the box
+    let publisherHint: HTMLElement | undefined;
     let shortFields: HTMLElement | undefined;
 
     for (const name of needs.fields) {
@@ -198,7 +212,9 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
             p.textContent = hint;
             row.append(p);
             described.push(p.id);
+            if (name === 'publisher') publisherHint = p;
         }
+        if (name === 'publisher') publisherLabel = label;
         if (name === 'issued') {
             yearNote = document.createElement('p');
             yearNote.className = 'hint';
@@ -217,18 +233,18 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
         input.setAttribute('aria-describedby', described.join(' '));
         row.append(input);
         if (name === 'editor') {
-            // The label holds the box, so the box is named by its own words and not by the Editors label.
-            tickBox = document.createElement('input');
-            tickBox.type = 'checkbox';
-            tickBox.id = 'review-no-editors';
-            const boxLabel = document.createElement('label');
-            boxLabel.className = 'no-editors';
-            boxLabel.append(tickBox, NO_EDITORS);
+            const { box, label: boxLabel } = tickBoxWithLabel('review-no-editors', NO_EDITORS);
+            tickBox = box;
             row.append(boxLabel);
             noEditorsLabel = boxLabel;
             // As soon as a name is typed, not when the user leaves the field: pressing Tab would move the
             // cursor to the box just as it hides, and the cursor would be lost.
             input.addEventListener('input', () => { boxLabel.hidden = readAuthors(input.value).length > 0; });
+        }
+        if (name === 'publisher' && needs.type === 'report') {
+            const { box, label: boxLabel } = tickBoxWithLabel('review-government', GOVERNMENT_REPORT);
+            governmentBox = box;
+            row.append(boxLabel);
         }
         fields.set(name, { input, row, tag });
 
@@ -276,7 +292,7 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
     }
 
     // DOMParser runs no scripts and loads no images. Any error leaves the fields working.
-    async function drawPreview(now: Details, missing: RequiredDetail[], listed: Needs): Promise<void> {
+    async function drawPreview(now: Details, missing: RequiredDetail[], listed: Needs, wordsType: WordsType): Promise<void> {
         try {
             const engine = await loadEngine();
             const reference = renderReference(engine, now, listed);
@@ -284,7 +300,7 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
             // One Gap per missing entry, in order. A group such as page and number shows its first detail.
             const gaps = missing.map((entry): GapInfo => {
                 const name = Array.isArray(entry) ? entry[0] : entry;
-                return { name, words: gapWords(name, needs.type) };
+                return { name, words: gapWords(name, wordsType) };
             });
             const words = gaps.map((gap) => gap.words);
             referenceBox.replaceChildren(...copyNodes(parsed.body, gaps));
@@ -316,17 +332,29 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
         if (now.editor !== undefined && readAuthors(now.editor).length === 0) now.editor = ''; // a lone ";" holds no name
         // A ticked box means no editors, but only while the field is empty. Then Editors is not needed for this review.
         const noEditors = tickBox?.checked === true && now.editor === '';
-        const current: Needs = noEditors ? { ...needs, required: needs.required.filter((detail) => detail !== 'editor') } : needs;
+        // A report is a government's while its box is ticked. Otherwise the government's name is hidden and read as empty.
+        const government = governmentBox?.checked === true;
+        const wordsType: WordsType = government ? 'government-report' : needs.type;
+        if (needs.type === 'report') {
+            const place = fields.get('publisher-place');
+            if (place) place.row.hidden = !government;
+            if (!government) now['publisher-place'] = '';
+            if (publisherLabel) publisherLabel.textContent = fieldLabel('publisher', wordsType);
+            if (publisherHint) publisherHint.textContent = fieldHint('publisher', wordsType) ?? '';
+        }
+        const base = government ? RMIT_GOVERNMENT_REPORT : needs;
+        const current: Needs = noEditors ? { ...base, required: base.required.filter((detail) => detail !== 'editor') } : base;
         const missing = missingDetails(now, current);
         const missingNames = missing.flat();
 
         let authorTag = '';
         for (const [name, field] of fields) {
             const isMissing = missingNames.includes(name);
-            // Two looked-up details are always the app's guess: a book's authors turned round (Open Library has
-            // no family names), and a conference paper's city cut from its place.
+            // Three looked-up details are always the app's guess: a book's authors turned round (Open Library has
+            // no family names), a conference paper's city cut from its place, and a report's website name.
             // ponytail: decided by type here. Once books can also come from a DOI, the lookup must say which it guessed.
-            const suggested = (needs.type === 'book' && name === 'author') || (needs.type === 'paper-conference' && name === 'event-place');
+            const suggested = (needs.type === 'book' && name === 'author') || (needs.type === 'paper-conference' && name === 'event-place')
+                || (needs.type === 'report' && name === 'publisher');
             const tag = name === 'editor' && noEditors ? NOT_APPLICABLE : fieldTag(now[name] ?? '', lookedUp[name], isMissing, suggested);
             if (name === 'author') authorTag = tag;
             field.row.dataset.tag = tag;
@@ -355,7 +383,7 @@ export function openReview(answer: Answer, type: SourceType, lookedUp: Details):
         if (count.textContent !== line) count.textContent = line;
 
         // Not awaited: the tags and the count never wait for the network. drawPreview catches its own errors.
-        drawPreview(now, missing, current);
+        drawPreview(now, missing, current, wordsType);
     }
     refresh();
 
