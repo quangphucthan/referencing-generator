@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Patched from rmit-university-harvard.csl, citation-style-language/styles commit e27b9b7e204b1a40998f774ff05c8a6ed6a5f7d8, on 2026-11-28 (round 3). Changes: spike 1 (et al./and/locator/conference layout) plus journal volume(issue):pages and article number, DOI and no-DOI endings, book/chapter DOI, printed conference papers, in-text et al. from 3 authors, hyphen in page ranges; round 2: single-quoted journal/chapter/printed-proceedings titles, chapter editors as names with (ed)/(eds), no chapter pages, final full stops, webpage site name plus website; round 3: hyphen and spacing in conference date ranges; round 4 (2026-11-30): journal read online with no DOI prints the website name (publisher) plus website. Diff: rmit-harvard.patch -->
+<!-- Patched from rmit-university-harvard.csl, citation-style-language/styles commit e27b9b7e204b1a40998f774ff05c8a6ed6a5f7d8, on 2026-11-28 (round 3). Changes: spike 1 (et al./and/locator/conference layout) plus journal volume(issue):pages and article number, DOI and no-DOI endings, book/chapter DOI, printed conference papers, in-text et al. from 3 authors, hyphen in page ranges; round 2: single-quoted journal/chapter/printed-proceedings titles, chapter editors as names with (ed)/(eds), no chapter pages, final full stops, webpage site name plus website; round 3: hyphen and spacing in conference date ranges; round 4 (2026-11-30): journal read online with no DOI prints the website name (publisher) plus website; round 5 (2026-12-20): reports print "report number", and end with the website, the government agency and government, or the database. Diff: rmit-harvard.patch -->
 <style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="sort-only" default-locale="en-GB">
   <info>
     <title>RMIT University (author-date/Harvard)</title>
@@ -166,6 +166,18 @@
           </else>
         </choose>
       </if>
+      <else-if type="report">
+        <!-- Round 5: a database report has no publisher, a government report has its agency (publisher) and government (publisher-place), and any other has its website name. -->
+        <choose>
+          <if variable="source"/>
+          <else-if variable="publisher-place">
+            <text macro="publisher"/>
+          </else-if>
+          <else>
+            <text variable="publisher" suffix=" website"/>
+          </else>
+        </choose>
+      </else-if>
       <else>
         <text macro="publisher"/>
       </else>
@@ -215,7 +227,7 @@
   <macro name="report-number">
     <choose>
       <if type="report">
-        <text variable="number" suffix=","/>
+        <text variable="number" prefix="report number " suffix=","/>
       </if>
     </choose>
   </macro>
@@ -409,6 +421,9 @@
               <text macro="access" prefix=", "/>
             </else-if>
           </choose>
+        </else-if>
+        <else-if type="report" variable="source">
+          <text macro="conference-end"/>
         </else-if>
         <else-if variable="URL">
           <text macro="access" prefix=", "/>

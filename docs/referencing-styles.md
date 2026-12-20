@@ -278,8 +278,8 @@ Ticked rules were checked against the live Easy Cite page on 2026-11-21 or 2026-
 - **Journals:** `volume(issue):pages` (e.g. `32(11):590-620`, with a hyphen). An article number is written `518:Article 145905` ✅.
 - **DOI:** `doi:10.…` at the end ✅.
 - **Journal article with no DOI** ✅: from a website, `…, 13(2):516, Site Name website, accessed 26 November 2021. URL`; from a library database, `…, accessed Day Month Year, Database Name database.`; in print, end after the pages. The patched style renders the guide's own e-journal example exactly.
-- **Reports** ✅: author (a person, an organisation or a government department), (year), *title*, then `report number N` if the report states one. There is no print version.
-  - Organisation report from a website: `…, Site Name website, accessed Day Month Year. URL`.
+- **Reports** ✅: author (a person, an organisation or a government department), (year), *title*, then `report number N` if the report states one. There is no print version. The patched style renders four of the guide's own report examples exactly.
+  - Organisation report from a website: `…, Site Name website, accessed Day Month Year. URL`. The site name is shortened when the organisation is also the author, as in `AASW website`. The guide states this for webpages, and its own report examples follow it (read 2026-12-20).
   - Government report: `…, Name of Agency, Name of Government, accessed Day Month Year. URL`, with no word "website".
   - From a library database (company, industry or market reports): `…, accessed Day Month Year, Database Name database.`
   - An organisation with a well-known short form starts `Short form (Full name)`, for example `ABS (Australian Bureau of Statistics)`. ABS reports use `catalogue number` instead of `report number`, and the guide's ABS rule and its example disagree on the ending ⚠️.

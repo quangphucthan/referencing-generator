@@ -21,7 +21,7 @@ export type Classification = { type: SourceType; level: Level; flag?: Flag };
 // not-found: no such DOI. busy: HTTP 429. timeout: no answer in time. unavailable: anything else.
 // Reading a web page adds: too-many-redirects (more than 5), and blocked (an answer we can't use).
 export type Failure = 'not-found' | 'busy' | 'timeout' | 'unavailable' | 'too-many-redirects' | 'blocked';
-// `details` is what a DOI record says about a journal article, a chapter or a conference paper, or an ISBN record about a book, for the Review screen.
+// `details` is what a DOI record says about a journal article, a chapter, a conference paper or a report, or an ISBN record about a book, for the Review screen.
 export type LookupResult = (Classification & { details?: Details }) | { failure: Failure };
 
 // Stop waiting for a lookup service after about 8 seconds (design doc section 6).

@@ -37,7 +37,7 @@ export const ARTICLES_FAILED = 'We could not search for articles and other works
 export const NOT_HERE = 'Not here? Paste its DOI, ISBN or web address instead.';
 export const BACK_BUTTON = 'Back to the matches';
 
-// The Review view: the details of a journal article, a book, a chapter or a conference paper in fields the user can correct.
+// The Review view: the details of a journal article, a book, a chapter, a conference paper or a report in fields the user can correct.
 export const STYLE_NAME = 'RMIT Harvard (Easy Cite)';
 export const REVIEW_HEADING = 'Review details';
 export const REVIEW_BUTTON = 'Review details';
@@ -88,14 +88,33 @@ export const HINTS: Partial<Record<DetailName, string>> = {
 export const NO_EDITORS = 'This book has no editors';
 export const NOT_APPLICABLE = 'Not applicable';
 
+// The tick box under a report's website name.
+export const GOVERNMENT_REPORT = 'This is a government report';
+
 // Under a book's Authors while they are Suggested, in place of the organisation note.
 export const SUGGESTED_NAMES_NOTE = 'Open Library does not say which part is the family name, so we took the last word of each name. Check them. If one is an organisation, type its name with no comma.';
 
 // Words that differ for one source type. Anything not here comes from LABELS, GAP_WORDS and HINTS.
 // A journal article's publisher is its website. A chapter's container-title is the book it is in, not a journal.
-// A conference paper's issued is the date of the conference, not a year.
+// A conference paper's issued is the date of the conference, not a year. A report's publisher is its website,
+// or its agency when the box "This is a government report" is ticked, and its publisher-place is the government's name.
 type WordsFor = Partial<Record<DetailName, string>>;
-const TYPE_WORDS: Partial<Record<SourceType, { labels?: WordsFor; gaps?: WordsFor; hints?: WordsFor }>> = {
+export type WordsType = SourceType | 'government-report';
+type Words = { labels?: WordsFor; gaps?: WordsFor; hints?: WordsFor };
+
+const REPORT_WORDS: Words = {
+    labels: { number: 'Report number', publisher: 'Website name', 'publisher-place': 'Name of government' },
+    gaps: { publisher: 'Site name', 'publisher-place': 'Government' },
+    hints: {
+        number: 'Only if the report states one, such as J5911.',
+        publisher: 'RMIT uses the short name, such as AASW, when the organisation is also the author.',
+        'publisher-place': 'Such as Australian Government.',
+        URL: "The page the report is on. Use the PDF's own address only if it has no page.",
+        author: `${HINTS.author} With no author, use the organisation responsible for the report.`,
+    },
+};
+
+const TYPE_WORDS: Partial<Record<WordsType, Words>> = {
     'article-journal': { labels: { publisher: 'Website name' }, gaps: { publisher: 'Site name' } },
     chapter: { labels: { 'container-title': 'Book title' }, gaps: { 'container-title': 'Book title' } },
     'paper-conference': {
@@ -103,13 +122,19 @@ const TYPE_WORDS: Partial<Record<SourceType, { labels?: WordsFor; gaps?: WordsFo
         gaps: { issued: 'Conference date' },
         hints: { issued: 'Day, month and year it was held, such as 3-5 November 2020.' },
     },
+    report: REPORT_WORDS,
+    'government-report': {
+        labels: { ...REPORT_WORDS.labels, publisher: 'Government agency' },
+        gaps: { ...REPORT_WORDS.gaps, publisher: 'Agency' },
+        hints: { ...REPORT_WORDS.hints, publisher: 'The agency that issued it, such as Tertiary Education Quality and Standards Agency (TEQSA).' },
+    },
 };
 
-export function fieldLabel(name: DetailName, type: SourceType): string {
+export function fieldLabel(name: DetailName, type: WordsType): string {
     return TYPE_WORDS[type]?.labels?.[name] ?? LABELS[name];
 }
 
-export function fieldHint(name: DetailName, type: SourceType): string | undefined {
+export function fieldHint(name: DetailName, type: WordsType): string | undefined {
     return TYPE_WORDS[type]?.hints?.[name] ?? HINTS[name];
 }
 
@@ -148,7 +173,7 @@ export const GAP_WORDS: Partial<Record<DetailName, string>> = {
 };
 
 // A Gap's words by type are in TYPE_WORDS: "Site name" for an article's publisher, since RMIT prints "website" after it.
-export function gapWords(name: DetailName, type: SourceType): string {
+export function gapWords(name: DetailName, type: WordsType): string {
     return TYPE_WORDS[type]?.gaps?.[name] ?? GAP_WORDS[name] ?? name;
 }
 

@@ -17,11 +17,11 @@ public/                          # Served to the browser
 src/
   page/                          # The browser side: the two views
     find-screen.ts               # Handles the "Look up" click and choosing a match, and draws the answer
-    review-screen.ts             # "Review details": the details of a journal article, a book, a chapter or a conference paper in editable fields, how the reference reads, and Copy
+    review-screen.ts             # "Review details": the details of a journal article, a book, a chapter, a conference paper or a report in editable fields, how the reference reads, and Copy
     copy-reference.ts            # Puts the reference on the clipboard, as rich and plain text
     wording.ts                   # Every answer, label and error message the page shows
   details/                       # What a source has, and what the style still needs
-    details.ts                   # The details, and RMIT Harvard's lists for a journal article, a book, a chapter and a conference paper
+    details.ts                   # The details, and RMIT Harvard's lists for a journal article, a book, a chapter, a conference paper and a report
     missing-details.ts           # Which required details are missing
     author-names.ts              # Reads the Authors field into people and organisations
     edition.ts                   # The number of an edition, from text such as "2nd ed."
@@ -30,9 +30,10 @@ src/
     read-input.ts, isbn.ts       # What was pasted (DOI, ISBN, web address, title)
     book-site.ts                 # Open Library and Google Books addresses are books
     records.ts                   # Asks a lookup service for a record, and reads it safely
-    doi-lookup.ts                # Asks doi.org, DataCite and Crossref. Also gives the details of a journal article, a chapter or a conference paper
+    doi-lookup.ts                # Asks doi.org, DataCite and Crossref. Also gives the details of a journal article, a chapter, a conference paper or a report
     find-book.ts                 # The book a chapter is in: its title and editors, from Crossref
     conference-dates.ts          # A conference's dates as RMIT writes them, such as "3-5 November 2020"
+    website-name.ts              # A report's website name, as RMIT shortens it, such as "RBA"
     isbn-lookup.ts               # Asks Open Library. Also gives a book's details
     doi-type.ts, page-tags.ts    # The source type from a DOI record or a page's tags
     source-type.ts               # The seven source types (named by their CSL type), flags and levels

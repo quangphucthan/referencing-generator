@@ -4,9 +4,10 @@ import type { Details } from '../details/details.ts';
 import { conferenceDates } from './conference-dates.ts';
 import { findBook } from './find-book.ts';
 import { readEdition } from '../details/edition.ts';
+import { websiteName } from './website-name.ts';
 import { typeFromCrossref, typeFromDataCite, typeFromOtherRegistry } from './doi-type.ts';
 
-// What a DOI record says about a journal article (and a chapter's or a conference paper's author and title), as the text each Review field shows.
+// What a DOI record says about a journal article (and a chapter's, a conference paper's or a report's author and title), as the text each Review field shows.
 // The record is doi.org's CSL JSON or Crossref's API `message`. A detail it lacks has no key.
 // `publisher` and `URL` are never read: for an article they mean the website name and the address
 // the user read, and the record knows neither. The DOI is the one we looked up, because the record changes its case.
@@ -92,11 +93,27 @@ async function chapterDetails(record: unknown, doi: string): Promise<Details> {
     };
 }
 
+function reportDetails(record: unknown, doi: string): Details {
+    // Only these three: the record holds no report number, no government's name and no date accessed.
+    const { author, issued, title } = detailsFromRecord(record, doi);
+    const publisher = websiteName(record);
+    // Crossref's own `URL` is only the DOI link, so the report's page comes first.
+    const url = firstText(dig(record, 'resource', 'primary', 'URL')) ?? firstText(dig(record, 'URL'));
+    return {
+        ...(author !== undefined && { author }),
+        ...(issued !== undefined && { issued }),
+        ...(title !== undefined && { title }),
+        ...(publisher !== undefined && { publisher }),
+        ...(url !== undefined && { URL: url }),
+    };
+}
+
 // The types that give details, each with the function that reads them from the record.
 const detailsBy: Partial<Record<SourceType, (record: unknown, doi: string) => Details | Promise<Details>>> = {
     'article-journal': detailsFromRecord,
     'paper-conference': conferenceDetails,
     chapter: chapterDetails,
+    report: reportDetails,
 };
 
 // A type in the table with no flag (a preprint is flagged) gets its details from the record.
