@@ -13,6 +13,12 @@ const SINGLE = '\uE001';
 // The two versions of one reference: HTML with its italics, and plain text.
 export type Reference = { html: string; text: string };
 
+// citeproc puts a comma before "and" when the last name is `literal`, whatever the style says.
+// So an organisation is given as `family`, which it prints as it is, and the style's rule is followed.
+function namesForCiteproc(text: string) {
+    return readAuthors(text).map((name) => ('literal' in name ? { family: name.literal } : name));
+}
+
 export function renderReference(engine: RenderEngine, typed: Details, needs: Needs): Reference {
     // Spaces alone are no detail. The brackets go too, so nothing typed can look like a marker.
     const details: Details = {};
@@ -42,10 +48,10 @@ export function renderReference(engine: RenderEngine, typed: Details, needs: Nee
         id: 'preview',
         type: needs.type,
         ...others,
-        ...(author && { author: readAuthors(author) }),
+        ...(author && { author: namesForCiteproc(author) }),
         // CSL's event-title is read by the style as `event`.
         ...(printed['event-title'] && { event: printed['event-title'] }),
-        ...(editor && { editor: readAuthors(editor) }), // editors are written like authors
+        ...(editor && { editor: namesForCiteproc(editor) }), // editors are written like authors
         // Only four digits are surely a year. "2021a" or "in press" is printed as typed.
         ...(issued && { issued: /^\d{4}$/.test(issued) ? { 'date-parts': [[Number(issued)]] } : { literal: issued } }),
         ...(accessed && { accessed: { literal: accessed } }),

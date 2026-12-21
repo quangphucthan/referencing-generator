@@ -1,4 +1,4 @@
-// One author as the engine wants it. CSL calls an organisation's name `literal`: it is printed as it is.
+// One author, as read from the field. CSL calls an organisation's name `literal`: it is printed as it is.
 export type AuthorName = { family: string; given: string; suffix?: string } | { literal: string };
 
 // Splits text at a separator, but not at one inside double quotes. The quotes stay in the pieces.
